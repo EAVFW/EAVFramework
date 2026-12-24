@@ -37,14 +37,21 @@ public sealed class ReadPlugin() : NamedRecordPlugin("read")
 }
 
 /// <summary>Refuses the record.</summary>
-public sealed class RefusePlugin() : NamedRecordPlugin("refuse")
+public class RefusePlugin(string word) : NamedRecordPlugin(word)
 {
+    public RefusePlugin() : this("refuse")
+    {
+    }
+
     protected override Task ExecuteAsync(PluginContext<DynamicContext, DynamicEntity> context, Hosting.IHaveName record)
     {
         context.AddValidationError(new ValidationError { Code = "err-refused", Error = "Refused by a plugin" });
         return Task.CompletedTask;
     }
 }
+
+/// <summary>Refuses the record after it was written.</summary>
+public sealed class RefuseLatePlugin() : RefusePlugin("late");
 
 /// <summary>Adds a record of its own next to the one that was saved.</summary>
 public class FollowPlugin(string word) : NamedRecordPlugin(word)

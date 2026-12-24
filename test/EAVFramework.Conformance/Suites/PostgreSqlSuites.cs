@@ -52,6 +52,9 @@ public class PostgreSqlAttributeTypeChangeTests() : AttributeTypeChangeSuite(Tes
 public class PostgreSqlSaveFailureTests() : SaveFailureSuite(TestedSources.PostgreSql);
 
 [TestClass, TestCategory("PostgreSql")]
+public class PostgreSqlRetryTests() : RetrySuite(TestedSources.PostgreSql);
+
+[TestClass, TestCategory("PostgreSql")]
 public class PostgreSqlTelemetryTests() : TelemetrySuite(TestedSources.PostgreSql);
 
 [TestClass, TestCategory("PostgreSql")]

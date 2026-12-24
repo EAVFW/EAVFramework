@@ -52,6 +52,9 @@ public class SqliteAttributeTypeChangeTests() : AttributeTypeChangeSuite(TestedS
 public class SqliteSaveFailureTests() : SaveFailureSuite(TestedSources.Sqlite);
 
 [TestClass, TestCategory("Sqlite")]
+public class SqliteRetryTests() : RetrySuite(TestedSources.Sqlite);
+
+[TestClass, TestCategory("Sqlite")]
 public class SqliteTelemetryTests() : TelemetrySuite(TestedSources.Sqlite);
 
 [TestClass, TestCategory("Sqlite")]

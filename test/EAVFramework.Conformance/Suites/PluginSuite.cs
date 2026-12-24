@@ -25,6 +25,7 @@ public abstract class PluginSuite(DataSource source) : ConformanceSuite(source)
 
         AddCreate<RenamePlugin>(builder, EntityPluginExecution.PreOperation);
         AddCreate<RefusePlugin>(builder, EntityPluginExecution.PreValidate);
+        AddCreate<RefuseLatePlugin>(builder, EntityPluginExecution.PostOperation);
         AddCreate<ReadPlugin>(builder, EntityPluginExecution.PreOperation);
         AddCreate<FollowPlugin>(builder, EntityPluginExecution.PostOperation);
         AddCreate<FailPlugin>(builder, EntityPluginExecution.PostOperation);
@@ -64,6 +65,27 @@ public abstract class PluginSuite(DataSource source) : ConformanceSuite(source)
         Assert.AreEqual(HttpStatusCode.Conflict, response.Status, response.Body);
         CollectionAssert.AreEqual(new[] { "err-refused" }, response.ErrorCodes);
         Assert.AreEqual(0, await CountAsync("Categories", name));
+    }
+
+    [TestMethod]
+    public async Task AContextCanSaveAgainAfterAPluginRefusedARecordThatWasWritten()
+    {
+        var refused = Unique("late");
+        var saved = Unique("saved");
+
+        await App.WithContextAsync(async context =>
+        {
+            context.Add("Categories", new JObject { ["name"] = refused });
+            var first = await context.SaveChangesAsync(TestUser.Administrator.ToPrincipal());
+            Assert.AreEqual("err-refused", first.Errors.Single().Code);
+
+            context.Add("Categories", new JObject { ["name"] = saved });
+            var second = await context.SaveChangesAsync(TestUser.Administrator.ToPrincipal());
+            Assert.AreEqual(0, second.Errors.Count);
+        });
+
+        Assert.AreEqual(0, await CountAsync("Categories", refused));
+        Assert.AreEqual(1, await CountAsync("Categories", saved));
     }
 
     [TestMethod]

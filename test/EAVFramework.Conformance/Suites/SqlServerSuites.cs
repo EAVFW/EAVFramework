@@ -52,6 +52,9 @@ public class SqlServerAttributeTypeChangeTests() : AttributeTypeChangeSuite(Test
 public class SqlServerSaveFailureTests() : SaveFailureSuite(TestedSources.SqlServer);
 
 [TestClass, TestCategory("SqlServer")]
+public class SqlServerRetryTests() : RetrySuite(TestedSources.SqlServer);
+
+[TestClass, TestCategory("SqlServer")]
 public class SqlServerTelemetryTests() : TelemetrySuite(TestedSources.SqlServer);
 
 [TestClass, TestCategory("SqlServer")]

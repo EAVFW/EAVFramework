@@ -124,7 +124,7 @@ namespace EAVFramework.Endpoints
         {
             var strategy = dynamicContext.Database.CreateExecutionStrategy();
 
-            var operation = await strategy.ExecuteAsync(async () =>
+            var operation = await strategy.ExecuteOnceAsync(dynamicContext, async () =>
             {
                 //  using var scope = scopeFactory.CreateScope();
 
@@ -151,7 +151,7 @@ namespace EAVFramework.Endpoints
 
 
 
-                    var trans = await innerOperation.Context.Database.BeginTransactionAsync(dynamicContext.GetDataSource().Runtime.SaveIsolation);
+                    await using var trans = await innerOperation.Context.Database.BeginTransactionAsync(dynamicContext.GetDataSource().Runtime.SaveIsolation);
 
                     var discovered_preoperation = new HashSet<TrackedPipelineItem>();
 

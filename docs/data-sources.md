@@ -203,8 +203,8 @@ runs as read committed. In SQLite the transaction takes the one place there is t
 that saves through a **second** context waits until it times out. Use the context the plugin is given.
 
 Retries are off unless the app turns them on, with `EnableRetryOnFailure` in the settings of SQL Server or
-PostgreSQL; the provider of SQLite has none. Leave them off for a context that saves through the framework:
-a save and its plugins are made to run once. A transaction that server code starts itself must run inside
+PostgreSQL; the provider of SQLite has none. Then queries and connecting are retried. A save is not, because its
+plugins would run twice: the caller gets the exception. A transaction that server code starts itself must run inside
 `Database.CreateExecutionStrategy()`.
 
 ## Telemetry
