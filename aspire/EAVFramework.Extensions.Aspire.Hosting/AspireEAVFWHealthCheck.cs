@@ -16,11 +16,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
         public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
         {
-            var targetDatabaseResource = _modelResource.Annotations.OfType<TargetDatabaseResourceAnnotation>().Single().TargetDatabaseResource;
-            var targetSQLServerResource = targetDatabaseResource.Parent;
-            var serverConnectionString = await targetSQLServerResource.ConnectionStringExpression.GetValueAsync(CancellationToken.None);
-            var connectionString = await targetDatabaseResource.ConnectionStringExpression.GetValueAsync(cancellationToken);
-
+            var database = _modelResource.Annotations.OfType<TargetDatabaseResourceAnnotation>().Single().Database;
+            await database.ConnectionStringExpression.GetValueAsync(cancellationToken);
 
             return HealthCheckResult.Healthy();
         }

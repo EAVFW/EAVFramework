@@ -880,8 +880,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         }
 
         /// <summary>
-        /// Creates and configures an EAV model for the project resource, automatically discovering the SQL Server database
-        /// from a prior <see cref="WithSqlServerDB"/> call.
+        /// Creates and configures an EAV model for the project resource, automatically discovering the database
+        /// from a prior <see cref="WithSqlServerDB"/> or <see cref="DataSourceBuilderExtensions.WithEAVDatabase"/> call.
         /// </summary>
         /// <typeparam name="TModel">The model project that contains the manifest.g.json file.</typeparam>
         /// <typeparam name="TContext">The database context type.</typeparam>
@@ -904,11 +904,18 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             where TIdentity : DynamicEntity, IIdentity
             where TSignin : DynamicEntity, ISigninRecord, new()
         {
+            if (builder.Resource.TryGetLastAnnotation<EAVDatabaseAnnotation>(out var database))
+            {
+                return builder.WithEAVModel<TModel, TContext, TIdentity, TSignin>(
+                    modelName, database.Database, database.DataSource,
+                    initialEmail, initialIdentity, initialUsername, database.Schema);
+            }
+
             if (!builder.Resource.TryGetLastAnnotation<SqlServerDatabaseAnnotation>(out var dbAnnotation))
             {
                 throw new InvalidOperationException(
-                    "No SQL Server database configured. Call WithSqlServerDB() before WithEAVModel(), " +
-                    "or use the overload that accepts an IResourceBuilder<SqlServerDatabaseResource>.");
+                    "No database configured. Call WithSqlServerDB() before WithEAVModel(), or the method " +
+                    "of another data source, or use an overload that accepts the database.");
             }
 
             return builder.WithEAVModel<TModel, TContext, TIdentity, TSignin>(
@@ -1022,7 +1029,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
                         await interactionService.PromptNotificationAsync(
                             title: "EAVFW First-Time Setup",
-                            message: "First-time startup can take up to 5 minutes while SQL Server is pulled, " +
+                            message: "First-time startup can take up to 5 minutes while the database is pulled, " +
                                      "npm packages are installed, and the application is built. " +
                                      "Subsequent starts will be much faster.",
                             options: new NotificationInteractionOptions

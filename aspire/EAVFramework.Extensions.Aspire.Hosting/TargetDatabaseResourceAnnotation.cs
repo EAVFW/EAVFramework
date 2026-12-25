@@ -1,6 +1,9 @@
 using Aspire.Hosting.ApplicationModel;
 using EAVFramework.Configuration;
+using EAVFramework.DataSources;
+using EAVFramework.DataSources.SqlServer;
 using EAVFramework.Endpoints;
+using EAVFramework.Extensions.Aspire.Hosting.Publishing;
 using EAVFW.Extensions.SecurityModel;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +26,21 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 {
     public record TargetDatabaseResourceAnnotation(string TargetDatabaseResourceName, SqlServerDatabaseResource TargetDatabaseResource) : IResourceAnnotation
     {
+        /// <param name="database">The database to publish to.</param>
+        /// <param name="dataSource">The data source that reaches it.</param>
+        public TargetDatabaseResourceAnnotation(IResourceWithConnectionString database, IEAVDataSource dataSource)
+            : this(database.Name, null)
+        {
+            Database = database;
+            DataSource = dataSource;
+        }
+
+        /// <summary>The database, of any data source. <c>TargetDatabaseResource</c> is null when it is not SQL Server.</summary>
+        public IResourceWithConnectionString Database { get; } = TargetDatabaseResource;
+
+        /// <summary>The data source that reaches the database.</summary>
+        public IEAVDataSource DataSource { get; } = SqlServerDataSource.Instance;
+
         public string Schema { get; set; } = "dbo";
         public Guid InitialIdentity { get;  set; }
         public string InitialEmail { get;  set; }
@@ -82,7 +100,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
             var eav = services.AddEAVFrameworkBuilder<DynamicContext>(
                   schema: targetdatabaes.Schema,
-                  connectionString: await targetdatabaes.TargetDatabaseResource.ConnectionStringExpression.GetValueAsync(cancellationToken))
+                  connectionString: await targetdatabaes.Database.ConnectionStringExpression.GetValueAsync(cancellationToken))
                   .AddPluggableServices();
             services.Configure<EAVFrameworkOptions>(o =>
             {
@@ -107,18 +125,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                 o.DTOBaseClasses = new[] { typeof(BaseOwnerEntity<TIdentity>), typeof(BaseIdEntity<TIdentity>) };
             });
 
-            var connectionstring = await targetdatabaes.TargetDatabaseResource.ConnectionStringExpression.GetValueAsync(cancellationToken);
+            var connectionstring = await targetdatabaes.Database.ConnectionStringExpression.GetValueAsync(cancellationToken);
             services.AddDbContext<DynamicContext>(optionsBuilder =>
             {
-                optionsBuilder.UseSqlServer(connectionstring,
-                    x =>
-                    {
-                        x.MigrationsHistoryTable("__MigrationsHistory", targetdatabaes.Schema)
-                    .EnableRetryOnFailure();
-
-                        SqlExtender?.Invoke(x);
-                    }
-                    );
+                ModelDatabase.For(targetdatabaes, this).Configure(optionsBuilder, connectionstring);
                 optionsBuilder.EnableSensitiveDataLogging();
                 optionsBuilder.EnableDetailedErrors();
 
