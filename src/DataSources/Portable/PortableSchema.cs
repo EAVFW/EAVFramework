@@ -121,6 +121,9 @@ namespace EAVFramework.DataSources.Portable
                             "Give the key another name in the manifest.");
                     index.Name = indexName;
                     break;
+                case DropIndexOperation index:
+                    index.Name = IndexName(index.Table!, index.Name);
+                    break;
                 case SqlOperation sql when BaseTableCopy.Find(sql) is { } copy:
                     sql.Sql = CreateSql(copy);
                     break;

@@ -69,6 +69,9 @@ namespace EAVFramework.DataSources.Portable
                 case CreateIndexOperation index:
                     Find(index.Schema, index.Table).Indexes[index.Name] = index;
                     break;
+                case DropIndexOperation index:
+                    Find(index.Schema, index.Table!).Indexes.Remove(index.Name);
+                    break;
                 case SqlOperation or EnsureSchemaOperation:
                     break;
                 default:

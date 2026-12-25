@@ -135,6 +135,42 @@ namespace EAVFramework.UnitTest.ManifestTests
         }
 
         [DataTestMethod]
+        [DataRow("PostgreSql", "{'Name':['Name']}", "{'Name':{'columns':['Name'],'unique':false}}", true)]
+        [DataRow("Sqlite", "{'Name':['Name']}", "{'Name':{'columns':['Name'],'unique':false}}", true)]
+        [DataRow("PostgreSql", "{'Name':['Name']}", "{}", true)]
+        [DataRow("Sqlite", "{'Name':['Name']}", "{}", true)]
+        [DataRow("PostgreSql", "{'Name':['Name']}", "{'Name':['Name','Quantity']}", true)]
+        [DataRow("Sqlite", "{'Name':['Name']}", "{'Name':['Name','Quantity']}", true)]
+        [DataRow("PostgreSql", "{'Name':{'columns':['Name'],'unique':false}}", "{'Name':['Name']}", false)]
+        [DataRow("Sqlite", "{'Name':{'columns':['Name'],'unique':false}}", "{'Name':['Name']}", false)]
+        public async Task AKeyCanBeChangedAndRemoved(string source, string before, string after, bool allowsTheSameNameAfter)
+        {
+            await using var database = await TestDatabase.CreateAsync(source);
+            await MigrateAsync(database, OrdersWithKeys("1.0.0", before));
+            await AddOrderAsync(database, "NULL", 1);
+            if (allowsTheSameNameAfter)
+                await AssertThrowsAsync(() => AddOrderAsync(database, "NULL", 2, id: UserId));
+
+            await MigrateAsync(database, OrdersWithKeys("1.0.1", after), OrdersWithKeys("1.0.0", before));
+
+            if (allowsTheSameNameAfter)
+            {
+                await database.ExecuteAsync($"UPDATE {Table(database, "Orders")} SET \"Quantity\" = 6");
+                await AddOrderAsync(database, "NULL", 2, id: UserId);
+            }
+            else
+                await AssertThrowsAsync(() => AddOrderAsync(database, "NULL", 2, id: UserId));
+        }
+
+        private static JToken OrdersWithKeys(string version, string keys)
+        {
+            var manifest = ManifestContext.ReadManifest("upgrade-1.json");
+            manifest["version"] = version;
+            manifest.SelectToken("entities.Order")["keys"] = JToken.Parse(keys);
+            return manifest;
+        }
+
+        [DataTestMethod]
         [DataRow("PostgreSql")]
         [DataRow("Sqlite")]
         public async Task ThePermissionScriptCanRunAgain(string source)
@@ -178,9 +214,12 @@ namespace EAVFramework.UnitTest.ManifestTests
             await AssertRowsAsync(database, $"SELECT count(*) FROM {Table(database, "__MigrationsHistory")}", "3");
         }
 
-        private static async Task MigrateAsync(TestDatabase database, int version)
+        private static Task MigrateAsync(TestDatabase database, int version) =>
+            MigrateAsync(database, ManifestContext.UpgradeManifests(version));
+
+        private static async Task MigrateAsync(TestDatabase database, params JToken[] manifests)
         {
-            await using var context = database.CreateContext(ManifestContext.UpgradeManifests(version));
+            await using var context = database.CreateContext(manifests);
             await database.Source.Schema.MigrateAsync(context, NullLogger.Instance);
         }
 
@@ -192,9 +231,9 @@ namespace EAVFramework.UnitTest.ManifestTests
             await AddOrderAsync(database, "'2026-01-02 03:04:05Z'", 1.5, $"'{PartyId}'");
         }
 
-        private static Task AddOrderAsync(TestDatabase database, string due, double weight, string customer = "NULL") => database.ExecuteAsync(
+        private static Task AddOrderAsync(TestDatabase database, string due, double weight, string customer = "NULL", string id = OrderId) => database.ExecuteAsync(
             $"INSERT INTO {Table(database, "Orders")} (\"Id\", \"Name\", \"Quantity\", \"Due\", \"Weight\", \"CustomerId\") " +
-            FormattableString.Invariant($"VALUES ('{OrderId}', 'First', 5, {due}, {weight}, {customer})"));
+            FormattableString.Invariant($"VALUES ('{id}', 'First', 5, {due}, {weight}, {customer})"));
 
         private static async Task<string> PermissionScriptAsync(IEAVDataSource source)
         {

@@ -51,6 +51,9 @@ namespace EAVFramework.DataSources.Sqlite
                 case CreateIndexOperation index:
                     index.Schema = null;
                     break;
+                case DropIndexOperation index:
+                    index.Schema = null;
+                    break;
             }
         }
     }
