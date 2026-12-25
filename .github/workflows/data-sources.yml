@@ -1,0 +1,96 @@
+name: Data sources
+
+# Runs the tests on SQL Server, PostgreSQL and SQLite. It only tests: packages are made in release.yml.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - 'feature/**'
+      - 'pks/ai-refactor'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-sources-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conformance:
+    name: ${{ matrix.source }} on ${{ matrix.framework }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [ SqlServer, PostgreSql, Sqlite ]
+        framework: [ net8.0, net9.0, net10.0 ]
+    steps:
+      - name: Checkout code base
+        uses: actions/checkout@v4
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      # The tests start the database server they need in a container.
+      - name: Test
+        run: dotnet test test/EAVFramework.Conformance -f ${{ matrix.framework }} --filter TestCategory=${{ matrix.source }} --logger trx --results-directory results
+        env:
+          EAV_CONFORMANCE_REQUIRE: ${{ matrix.source }}
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-${{ matrix.source }}-${{ matrix.framework }}
+          path: results
+          retention-days: 14
+
+  migrations:
+    name: Migrations on ${{ matrix.framework }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [ net8.0, net9.0, net10.0 ]
+    services:
+      postgres:
+        image: postgres:18.3
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - name: Checkout code base
+        uses: actions/checkout@v4
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Test
+        run: dotnet test test/EAVFramework.UnitTest -f ${{ matrix.framework }} --filter "FullyQualifiedName~Portable|FullyQualifiedName~PostgreSqlMigration|FullyQualifiedName~SqliteMigration" --logger trx --results-directory results
+        env:
+          EAV_CONFORMANCE_REQUIRE: PostgreSql
+          ConnectionStrings__PostgreSql: Host=localhost;Username=postgres;Database=postgres
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: migrations-${{ matrix.framework }}
+          path: results
+          retention-days: 14
