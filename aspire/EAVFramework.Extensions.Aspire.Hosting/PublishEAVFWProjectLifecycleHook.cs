@@ -332,6 +332,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             _logger.LogInformation("BuildEAVFWAppsLifecycleHook: Starting BeforeStartAsync. OS: {OS}, IsWindows: {IsWindows}",
                 Environment.OSVersion, OperatingSystem.IsWindows());
 
+            var modelDirectories = appModel.Resources.OfType<EAVFWModelProjectResource>()
+                .Select(model => Path.GetDirectoryName(model.GetModelPath())).ToArray();
+
             foreach (var resource in appModel.Resources)
             {
 
@@ -344,7 +347,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                     var srcPath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), "src");
                     _logger.LogInformation("Calculating hash for {SrcPath}", srcPath);
 
-                    var hash = CreateMd5ForFolder(srcPath);
+                    var hash = FrontendBuildHash.Create(Path.GetDirectoryName(metadata.ProjectPath), modelDirectories);
                     var hashFilePath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), ".next/buildhash.txt");
                     var oldhash = File.Exists(hashFilePath) ?
                         File.ReadAllText(hashFilePath) : null;
@@ -474,8 +477,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                             continue;
                         }
 
-                        logger.LogInformation("Calculating MD5 hash for source directory...");
-                        var hash = CreateMd5ForFolder(srcPath);
+                        logger.LogInformation("Calculating MD5 hash for source, models and packages...");
+                        var hash = FrontendBuildHash.Create(Path.GetDirectoryName(metadata.ProjectPath), modelDirectories);
                         logger.LogInformation("MD5 hash calculated: {Hash}", hash);
 
                         var hashFilePath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), ".next/buildhash.txt");
@@ -574,9 +577,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                         else
                         {
                             logger.LogInformation("[EAVFW BUILD READY] Build skipped (unchanged) for {ResourceName}", eavBuildResource.Name);
-                            logger.LogInformation("Source code unchanged (hash match). Skipping build.");
+                            logger.LogInformation("Source, models and packages unchanged (hash match). Skipping build.");
                             await _resourceNotificationService.PublishUpdateAsync(eavBuildResource,
-                                    state => state with { State = state.State with { Text = KnownResourceStates.Finished, Style = KnownResourceStateStyles.Success } });
+                                    state => state with { ExitCode = 0, State = state.State with { Text = KnownResourceStates.Finished, Style = KnownResourceStateStyles.Success } });
 
                         }
                     }

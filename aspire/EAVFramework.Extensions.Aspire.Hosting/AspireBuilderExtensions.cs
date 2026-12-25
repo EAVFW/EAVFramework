@@ -509,10 +509,6 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             var srcPath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), "src");
             if (!string.IsNullOrEmpty(npmBuildCommand) && Directory.Exists(srcPath))
             {
-                var hash = BuildEAVFWAppsLifecycleHook.CreateMd5ForFolder(srcPath);
-                var oldhash = File.Exists(Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), ".next/buildhash.txt")) ?
-                    File.ReadAllText(Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), ".next/buildhash.txt")) : null;
-
                 // Add npm install resource
                 var npmInstall = builder.AddResource(
                     new EavNpmInstallResource(name + "-npm-install", workingDirectory) { Project = project.Resource })
@@ -524,15 +520,14 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                     });
                 npmInstall.WithParentRelationship(project);
 
-                // Add build resource (depends on npm install)
-                var buildSkipped = hash == oldhash;
+                // Add build resource (depends on npm install). The lifecycle hook finishes it at once when nothing has changed;
+                // only there are the models of the app known.
                 var build = builder.AddResource(
                     new EavBuildResource(name + "-eav-build", "npm", workingDirectory, "run", npmBuildCommand) { Project = project.Resource })
                     .WithInitialState(new CustomResourceSnapshot
                     {
                         ResourceType = "EAV Build",
-                        State = new ResourceStateSnapshot(buildSkipped ? KnownResourceStates.Finished : "Pending", buildSkipped ? KnownResourceStateStyles.Success : KnownResourceStateStyles.Info),
-                        ExitCode = buildSkipped ? 0 : null,
+                        State = new ResourceStateSnapshot("Pending", KnownResourceStateStyles.Info),
                         Properties = []
                     });
                 build.WithParentRelationship(project);

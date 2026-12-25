@@ -64,4 +64,8 @@
         <Folder Include="Resources\" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="EAVFramework.Extensions.Aspire.Hosting.Tests" />
+    </ItemGroup>
+
 </Project>
