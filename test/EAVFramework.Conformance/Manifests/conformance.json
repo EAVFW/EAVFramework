@@ -1,0 +1,151 @@
+{
+  "version": "1.0.0",
+  "entities": {
+    "Party": {
+      "pluralName": "Parties",
+      "abstract": true,
+      "mappingStrategy": "TPT",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Country": { "type": { "type": "text", "maxLength": 2 } }
+      }
+    },
+    "Person": {
+      "pluralName": "People",
+      "TPT": "Party",
+      "attributes": {
+        "Email": { "type": { "type": "text", "maxLength": 200 } }
+      }
+    },
+    "Company": {
+      "pluralName": "Companies",
+      "TPT": "Party",
+      "attributes": {
+        "Registration": { "type": { "type": "text", "maxLength": 20 } }
+      }
+    },
+    "Vehicle": {
+      "pluralName": "Vehicles",
+      "abstract": true,
+      "mappingStrategy": "TPC",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Wheels": { "type": "integer" }
+      }
+    },
+    "Car": {
+      "pluralName": "Cars",
+      "TPT": "Vehicle",
+      "attributes": {
+        "Doors": { "type": "integer" }
+      }
+    },
+    "Truck": {
+      "pluralName": "Trucks",
+      "TPT": "Vehicle",
+      "attributes": {
+        "Payload": { "type": "decimal" }
+      }
+    },
+    "Category": {
+      "pluralName": "Categories",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Parent": { "type": { "type": "lookup", "referenceType": "Category" } }
+      }
+    },
+    "Product": {
+      "pluralName": "Products",
+      "keys": { "UQ_Code": [ "Code" ] },
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "required": true, "maxLength": 40 } },
+        "Code": { "type": { "type": "text", "maxLength": 40 } },
+        "Price": { "type": "decimal" },
+        "Stock": { "type": "integer" },
+        "Category": { "type": { "type": "lookup", "referenceType": "Category" } }
+      }
+    },
+    "Order": {
+      "pluralName": "Orders",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Customer": { "type": { "type": "lookup", "referenceType": "Party" } },
+        "Placed On": { "type": "datetime" },
+        "Total": { "type": "decimal" },
+        "Row Version": { "isRowVersion": true, "isRequired": true, "type": { "type": "binary", "sql": { "rowVersion": true } } }
+      }
+    },
+    "Order Line": {
+      "pluralName": "Order Lines",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Quantity": { "type": "integer" },
+        "Order": { "type": { "type": "lookup", "referenceType": "Order", "cascade": { "delete": "cascade" } } },
+        "Product": { "type": { "type": "lookup", "referenceType": "Product" } },
+        "Row Version": { "isRowVersion": true, "isRequired": true, "type": { "type": "binary", "sql": { "rowVersion": true } } }
+      }
+    },
+    "Sample": {
+      "pluralName": "Samples",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Text": { "type": { "type": "text", "maxLength": 50 } },
+        "Long Text": { "type": "multilinetext" },
+        "Integer": { "type": "integer" },
+        "Decimal": { "type": "decimal" },
+        "Precise": { "type": { "type": "decimal", "sql": { "precision": 28, "scale": 10 } } },
+        "Number": { "type": "number" },
+        "Boolean": { "type": "boolean" },
+        "Moment": { "type": "datetime" },
+        "Day": { "type": "date" },
+        "Time": { "type": "time" },
+        "Reference": { "type": "guid" },
+        "Binary": { "type": "binary" },
+        "Color": { "type": { "type": "choice", "name": "Color", "options": { "Red": 1, "Green": 2, "Blue": 3 } } },
+        "Tags": { "type": { "type": "choices", "name": "Sample Tag", "pluralName": "Sample Tags", "options": { "New": 10, "Sale": 20, "Old": 30 } } }
+      }
+    },
+    "Note": {
+      "pluralName": "Notes",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Regarding": { "type": { "type": "polylookup", "referenceTypes": [ "Order", "Product" ] } }
+      }
+    },
+    "Task": {
+      "pluralName": "Tasks",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Regarding": { "type": { "type": "polylookup", "inline": true, "referenceTypes": [ "Order", "Product" ] } }
+      }
+    },
+    "Label": {
+      "pluralName": "Labels",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": "text" },
+        "Text": { "type": "text" },
+        "Sql Length": { "type": { "type": "text", "maxLength": 50, "sql": { "maxLength": 30 } } },
+        "Sql Length Only": { "type": { "type": "text", "sql": { "maxLength": 30 } } },
+        "Sql Type": { "type": { "type": "text", "sql": { "type": "nvarchar(20)" } } },
+        "Sql Max": { "type": { "type": "text", "sql": { "type": "nvarchar(max)" } } },
+        "Weight": { "type": { "type": "decimal", "sql": { "type": "decimal(6,2)" } } },
+        "Memo": { "type": { "type": "multilinetext", "maxLength": 20 } },
+        "Category": { "type": { "type": "lookup", "referenceType": "Category", "cascade": { "delete": "restrict" } } }
+      }
+    },
+    "Grant": {
+      "pluralName": "Grants",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "User": { "type": "guid" }
+      }
+    },
+    "Attachment": {
+      "pluralName": "Attachments",
+      "attributes": {
+        "Name": { "isPrimaryField": true, "type": { "type": "text", "maxLength": 100 } },
+        "Regarding": { "type": { "type": "polylookup", "split": true, "referenceTypes": [ "Order", "Product" ] } }
+      }
+    }
+  }
+}
