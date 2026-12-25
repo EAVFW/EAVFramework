@@ -84,8 +84,8 @@ public abstract class AttributeTypeChangeSuite(DataSource source) : DataSourceSu
 
     [DataTestMethod]
     [DataRow(0.00015, "0.0001", null)]
-    [DataRow(0.11555, "0.1155", "0.1156")]
-    [DataRow(-0.11555, "-0.1155", "-0.1156")]
+    [DataRow(0.11555, "0.1155", null)]
+    [DataRow(-0.11555, "-0.1155", null)]
     [DataRow(0.00035, "0.0003", null)]
     [DataRow(4733.53645, "4733.5364", null)]
     [DataRow(123456789.12345, "123456789.1234", null)]

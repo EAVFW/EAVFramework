@@ -51,8 +51,9 @@ namespace EAVFramework.UnitTest.ManifestTests
                     using var client = await _listener.AcceptTcpClientAsync();
                     await AnswerAsync(client.GetStream());
                 }
-                catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+                catch (Exception exception) when (exception is SocketException or ObjectDisposedException or InvalidOperationException)
                 {
+                    // The listener has stopped, while it waited or before it could wait again.
                     return;
                 }
                 catch (IOException)
