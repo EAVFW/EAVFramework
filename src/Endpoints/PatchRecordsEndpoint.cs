@@ -70,7 +70,7 @@ namespace EAVFramework.Endpoints
 
             var entity = await _context.PatchAsync(entityName, Guid.Parse(recordId), record);
              
-            var _operation = await _context.SaveChangesAsync(context.User);
+            var _operation = await _context.SaveRequestAsync(context.User);
 
 
             if (_operation.Errors.OfType<AuthorizationError>().Any())

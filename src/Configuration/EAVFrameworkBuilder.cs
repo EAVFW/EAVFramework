@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
+using EAVFramework.DataSources;
+using EAVFramework.DataSources.SqlServer;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using Microsoft.EntityFrameworkCore;
@@ -33,17 +33,21 @@ namespace EAVFramework.Configuration
             this._connectionString = connectionString;
         }
 
-        public void WithDBContext()
+        /// <summary>
+        /// Adds the context on SQL Server.
+        /// </summary>
+        public void WithDBContext() => WithDBContext(SqlServerDataSource.Instance);
+
+        /// <summary>
+        /// Adds the context on the given data source.
+        /// </summary>
+        public void WithDBContext(IEAVDataSource dataSource)
         {
             Services.AddDbContext<TContext>((sp, optionsBuilder) =>
             {
-                optionsBuilder.UseSqlServer(_connectionString, x => x.MigrationsHistoryTable("__MigrationsHistory", _schema));
+                dataSource.Configure(optionsBuilder, _connectionString, _schema);
                 optionsBuilder.EnableSensitiveDataLogging();
                 optionsBuilder.EnableDetailedErrors();
-
-                optionsBuilder.ReplaceService<IMigrationsAssembly, DbSchemaAwareMigrationAssembly>();
-                optionsBuilder.ReplaceService<IModelCacheKeyFactory, DynamicContextModelCacheKeyFactory>();
-
             });
 
         }

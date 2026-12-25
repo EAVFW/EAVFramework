@@ -1236,26 +1236,9 @@ namespace EAVFramework.Shared.V2
                                 .Where(c => !c.IsRowVersion)
                                 .ToArray();
 
-
-                            var columnsToMoveSql = string.Join("\n",
-                                columnsToMove
-                                .Select(attr => $"\t[{schema}].[{entity.CollectionSchemaName}].[{attr.SchemaName}] = BaseRecords.[{attr.SchemaName}],"));
-
-                            var upSql1 = $"""
-                                        UPDATE
-                                        [{schema}].[{entity.CollectionSchemaName}]
-                                        SET
-                                        {columnsToMoveSql.Trim(',')}
-                                        FROM
-                                            [{schema}].[{entity.CollectionSchemaName}] Records
-                                        INNER JOIN
-                                            [{schema}].[{entity.GetBaseEntity(migration.Source.Entities).CollectionSchemaName}] BaseRecords
-                                        ON 
-                                            records.Id = BaseRecords.Id;
-                                        """;
-
-
-                            EmitSQLUp(migrationBuilder.UpMethodIL, upSql1);
+                            EmitCopyFromBaseTable(migrationBuilder.UpMethodIL, schema, entity.CollectionSchemaName,
+                                entity.GetBaseEntity(migration.Source.Entities).CollectionSchemaName,
+                                columnsToMove.Select(attr => attr.SchemaName).ToArray());
 
                             foreach (var existingField in columnsToMove)
                             {
@@ -1382,15 +1365,24 @@ namespace EAVFramework.Shared.V2
             UpMethodIL.Emit(OpCodes.Pop);
         }
 
-        private void EmitSQLUp(ILGenerator UpMethodIL, string upSql1)
+        private void EmitCopyFromBaseTable(ILGenerator il, string schema, string table, string baseTable, string[] columns)
         {
-            UpMethodIL.Emit(OpCodes.Ldarg_1);  //first argument
-            UpMethodIL.Emit(OpCodes.Ldstr, upSql1);
+            il.Emit(OpCodes.Ldarg_1); // the migration builder
+            il.Emit(OpCodes.Ldstr, schema);
+            il.Emit(OpCodes.Ldstr, table);
+            il.Emit(OpCodes.Ldstr, baseTable);
 
+            il.Emit(OpCodes.Ldc_I4, columns.Length);
+            il.Emit(OpCodes.Newarr, typeof(string));
+            for (var i = 0; i < columns.Length; i++)
+            {
+                il.Emit(OpCodes.Dup);
+                il.Emit(OpCodes.Ldc_I4, i);
+                il.Emit(OpCodes.Ldstr, columns[i]);
+                il.Emit(OpCodes.Stelem_Ref);
+            }
 
-            UpMethodIL.Emit(OpCodes.Ldc_I4_0);
-            UpMethodIL.Emit(OpCodes.Callvirt, dynamicCodeService.Options.MigrationBuilderSQL);
-            UpMethodIL.Emit(OpCodes.Pop);
+            il.Emit(OpCodes.Call, dynamicCodeService.Options.MigrationBuilderCopyFromBaseTable);
         }
 
 

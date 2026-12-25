@@ -1,3 +1,4 @@
+using EAVFramework.DataSources;
 using EAVFramework.Plugins;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -150,7 +151,7 @@ namespace EAVFramework.Endpoints
 
 
 
-                    var trans = await innerOperation.Context.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadUncommitted);
+                    var trans = await innerOperation.Context.Database.BeginTransactionAsync(dynamicContext.GetDataSource().Runtime.SaveIsolation);
 
                     var discovered_preoperation = new HashSet<TrackedPipelineItem>();
 

@@ -44,7 +44,7 @@ namespace EAVFramework.Endpoints
 
             var record = await _context.DeleteAsync(entityName, Guid.Parse(recordId));
 
-            var _operation = await _context.SaveChangesAsync(context.User);
+            var _operation = await _context.SaveRequestAsync(context.User);
 
             if (_operation.Errors.Any())
                 return new DataValidationErrorResult(new { errors = _operation.Errors });
