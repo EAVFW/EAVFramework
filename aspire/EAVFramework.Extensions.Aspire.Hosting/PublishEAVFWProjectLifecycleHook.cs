@@ -656,9 +656,12 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             return Task.CompletedTask;
         }
 
+        /// <summary>The models are published while the AppHost starts, so nothing in it waits for this.</summary>
+        internal Task Publishing { get; private set; } = Task.CompletedTask;
+
         public Task BeforeStartAsync(DistributedApplicationModel application, CancellationToken cancellationToken = default)
         {
-            var _ = Task.Run(async () =>
+            Publishing = Task.Run(async () =>
             {
                 _aspirelogger.LogInformation("PublishEAVFWProjectLifecycleHook: Starting BeforeStartAsync");
 
@@ -765,11 +768,11 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                       state => state with { State = new ResourceStateSnapshot($"migrations was created", KnownResourceStateStyles.Info) });
 
                                 }
-                                catch (DbException dbexception)
+                                catch (Exception databaseError) when (IsFromDatabase(databaseError))
                                 {
                                     migrationannotation.Attempt++;
-                                    logger.LogWarning(dbexception, "Migration failed with {ExceptionType} (Attempt {Attempt}). Database: {DatabaseName}",
-                                        dbexception.GetType().Name, migrationannotation.Attempt, database.Name);
+                                    logger.LogWarning(databaseError, "Migration failed with {ExceptionType} (Attempt {Attempt}). Database: {DatabaseName}",
+                                        databaseError.GetType().Name, migrationannotation.Attempt, database.Name);
                                     throw;
                                 }
                                 catch (Exception ex)
@@ -780,12 +783,13 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                     await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                         state => state with { State = new ResourceStateSnapshot(KnownResourceStates.FailedToStart, KnownResourceStateStyles.Error) });
 
-
+                                    // Trying again gives the same error. The app that waits for the model must not start without its tables.
+                                    break;
                                 }
                             }
 
                             var testUsers = TestUsersAnnotation.Find(application, modelResource);
-                            if (testUsers.Count > 0 && migrationannotation.Success)
+                            if (testUsers.Count > 0)
                             {
                                 try
                                 {
@@ -903,6 +907,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             }, cancellationToken);
             return Task.CompletedTask;
         }
+
+        /// <summary>EF Core wraps the error of the database when it has tried again itself.</summary>
+        private static bool IsFromDatabase(Exception exception) =>
+            exception is DbException || (exception.InnerException is { } inner && IsFromDatabase(inner));
     }
 
 }
