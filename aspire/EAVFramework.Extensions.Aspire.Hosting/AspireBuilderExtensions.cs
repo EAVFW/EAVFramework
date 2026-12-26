@@ -611,7 +611,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             return builder.AddResource(resource)
                 .ExcludeFromManifest()
                 .WithInitialState(state)
-               .WithAnnotation(HealthCheckAnnotation.Create(cs => new AspireEAVFWHealthCheck(cs)));
+               .WithAnnotation(HealthCheckAnnotation.Create(cs => new AspireEAVFWHealthCheck(cs)))
+               .WithEAVFWCommands();
         }
 
 
