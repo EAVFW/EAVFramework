@@ -57,6 +57,39 @@ public abstract class RecordSuite(DataSource source) : ConformanceSuite(source)
         Assert.AreEqual(HttpStatusCode.NotFound, (await Client.GetAsync($"Categories/records/{Guid.NewGuid()}")).Status);
 
     [TestMethod]
+    public async Task AChangeOfARecordThatDoesNotExistIsNotFound() =>
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Client.PatchAsync("Categories", Guid.NewGuid(), new { name = "Nobody" })).Status);
+
+    [TestMethod]
+    public async Task ARecordThatDoesNotExistCannotBeDeleted()
+    {
+        var id = await Client.CreateAsync("Categories", new { name = "Deleted twice" });
+
+        (await Client.DeleteAsync("Categories", id)).Require(HttpStatusCode.OK);
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Client.DeleteAsync("Categories", id)).Status);
+    }
+
+    [TestMethod]
+    public async Task AnEntityThatIsNotInTheModelIsNotFound()
+    {
+        var id = Guid.NewGuid();
+        var responses = new[]
+        {
+            await Client.GetAsync("Nothing"),
+            await Client.GetAsync($"Nothing/records/{id}"),
+            await Client.GetAsync($"Nothing({id})"),
+            await Client.GetAsync("Nothing/permissions"),
+            await Client.PostAsync("Nothing", new { name = "Nobody" }),
+            await Client.PatchAsync("Nothing", id, new { name = "Nobody" }),
+            await Client.DeleteAsync("Nothing", id)
+        };
+
+        foreach (var response in responses)
+            Assert.AreEqual(HttpStatusCode.NotFound, response.Status);
+    }
+
+    [TestMethod]
     public async Task APatchChangesOnlyWhatItNames()
     {
         var id = await Client.CreateAsync("People", new { name = "Ada", country = "GB", email = "ada@example.test" });

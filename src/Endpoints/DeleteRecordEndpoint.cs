@@ -40,9 +40,15 @@ namespace EAVFramework.Endpoints
             var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
             var recordId = routeValues[RouteParams.RecordIdRouteParam] as string;
 
+            if (!_context.HasEntity(entityName))
+                return new NotFoundResult();
+
             //var record = await _context.ReadRecordAsync(context, new ReadOptions { LogPayload = configuration.GetValue<bool>($"EAVFramework:DeleteRecordEndpoint:LogPayload", false) });
 
             var record = await _context.DeleteAsync(entityName, Guid.Parse(recordId));
+
+            if (record is null)
+                return new NotFoundResult();
 
             var _operation = await _context.SaveRequestAsync(context.User);
 

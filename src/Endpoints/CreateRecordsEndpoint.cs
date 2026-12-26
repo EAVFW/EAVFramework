@@ -43,6 +43,9 @@ namespace EAVFramework.Endpoints
             var routeValues = context.GetRouteData().Values;
             var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
 
+            if (!_context.HasEntity(entityName))
+                return new NotFoundResult();
+
             var auth = await _authorizationService.AuthorizeAsync(context.User, _context.CreateEAVResource(entityName,context), new CreateRecordRequirement(entityName,typeof(TContext)));
 
             if (!auth.Succeeded)
