@@ -24,10 +24,10 @@ namespace EAVFramework.UnitTest.ManifestTests
 
                 var result = await generator.GenerateSQL(project.FullName, true, "SystemUsers");
 
-                const string settings = "SET QUOTED_IDENTIFIER ON;\nGO\n\n";
-                StringAssert.StartsWith(result.SQL, settings);
-                StringAssert.StartsWith(result.Permissions, settings);
-                Assert.AreEqual("SET QUOTED_IDENTIFIER ON;", result.SQL.Split("GO")[0].Trim(), "The setting is a batch of its own.");
+                const string setting = "SET QUOTED_IDENTIFIER ON;";
+                StringAssert.StartsWith(result.Permissions, setting);
+                Assert.AreEqual(1, result.Permissions.Split("GO").Length, "The permissions are one batch, for those who run them as one command.");
+                Assert.AreEqual(setting, result.SQL.Split("GO")[0].Trim(), "The setting is a batch of its own.");
             }
             finally
             {

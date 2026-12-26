@@ -84,7 +84,7 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
             result.SQL = SqlServerSettings + "GO\n\n" + result.SQL;
 
             if (shouldGeneratePermissions)
-                result.Permissions = SqlServerSettings + "GO\n\n" + await InitializeSystemAdministrator(result.Model, systemEntity);
+                result.Permissions = SqlServerSettings + "\n" + await InitializeSystemAdministrator(result.Model, systemEntity);
 
             return result;
         }
