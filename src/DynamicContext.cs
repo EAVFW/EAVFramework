@@ -1,3 +1,4 @@
+using EAVFramework.DataSources;
 using EAVFramework.Endpoints;
 using EAVFramework.Endpoints.Query;
 using EAVFramework.Endpoints.Query.OData;
@@ -538,6 +539,20 @@ namespace EAVFramework
             //}
 
             base.OnModelCreating(modelBuilder);
+
+            this.GetDataSource().Runtime.AdaptModel(modelBuilder, manager.ModelDefinition.Entities);
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            this.GetDataSource().Runtime.BeforeSave(this);
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            this.GetDataSource().Runtime.BeforeSave(this);
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
 
         //public DbSet<DynamicEntity> Set(string entityCollectionSchemaName)

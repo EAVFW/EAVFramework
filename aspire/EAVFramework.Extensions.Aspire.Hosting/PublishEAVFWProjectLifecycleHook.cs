@@ -1,12 +1,10 @@
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Lifecycle;
-using EAVFW.Extensions.Manifest.SDK;
-using EAVFW.Extensions.Manifest.SDK.Migrations;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+using EAVFramework.Extensions.Aspire.Hosting.Publishing;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -36,7 +34,18 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         public ProjectResource ProjectResource { get; set; }
     }
 
-    public class EavBuildResource : Resource
+    public class EavNpmInstallResource : Resource, IResourceWithWaitSupport
+    {
+        public EavNpmInstallResource(string name, string workingDirectory) : base(name)
+        {
+            WorkingDirectory = workingDirectory;
+        }
+
+        public string WorkingDirectory { get; }
+        public ProjectResource Project { get; set; }
+    }
+
+    public class EavBuildResource : Resource, IResourceWithWaitSupport
     {
         public EavBuildResource(string name, string command, string workingdirectory, params string[] arguments) : base(name)
         {
@@ -250,9 +259,15 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         }
         public static string CreateMd5ForFolder(string path)
         {
+            if (!Directory.Exists(path))
+                return null;
+
             // assuming you want to include nested folders
             var files = Directory.GetFiles(path, "*", SearchOption.AllDirectories)
                                  .OrderBy(p => p).ToList();
+
+            if (files.Count == 0)
+                return null;
 
             MD5 md5 = MD5.Create();
 
@@ -277,10 +292,48 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         }
 
 
+        private static async Task<ProcessResult> RunShellCommand(string command, string workingDirectory, ILogger logger, string logPrefix)
+        {
+            string shellExecutable;
+            string shellArgument;
+
+            if (OperatingSystem.IsWindows())
+            {
+                shellExecutable = "cmd";
+                shellArgument = $"/c \"{command}\"";
+            }
+            else
+            {
+                shellExecutable = "/bin/bash";
+                shellArgument = $"-c \"{command}\"";
+            }
+
+            logger.LogInformation("[{LogPrefix}] Running: {Command} in {WorkingDir}", logPrefix, command, workingDirectory);
+
+            var (processTask, disposable) = ProcessUtil.Run(new ProcessSpec(shellExecutable)
+            {
+                WorkingDirectory = workingDirectory,
+                Arguments = shellArgument,
+                InheritEnv = true,
+                ThrowOnNonZeroReturnCode = false,
+                OnOutputData = (data) => logger.LogInformation("[{LogPrefix}] {Data}", logPrefix, data),
+                OnErrorData = (data) => logger.LogError("[{LogPrefix} ERROR] {Data}", logPrefix, data),
+                OnStart = (pid) => logger.LogInformation("[{LogPrefix}] Process started with PID {Pid}", logPrefix, pid),
+                OnStop = (exitcode) => logger.LogInformation("[{LogPrefix}] Process exited with code {ExitCode}", logPrefix, exitcode)
+            });
+
+            var result = await processTask;
+            await disposable.DisposeAsync();
+            return result;
+        }
+
         public async Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken = default)
         {
             _logger.LogInformation("BuildEAVFWAppsLifecycleHook: Starting BeforeStartAsync. OS: {OS}, IsWindows: {IsWindows}",
                 Environment.OSVersion, OperatingSystem.IsWindows());
+
+            var modelDirectories = appModel.Resources.OfType<EAVFWModelProjectResource>()
+                .Select(model => Path.GetDirectoryName(model.GetModelPath())).ToArray();
 
             foreach (var resource in appModel.Resources)
             {
@@ -294,7 +347,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                     var srcPath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), "src");
                     _logger.LogInformation("Calculating hash for {SrcPath}", srcPath);
 
-                    var hash = CreateMd5ForFolder(srcPath);
+                    var hash = FrontendBuildHash.Create(Path.GetDirectoryName(metadata.ProjectPath), modelDirectories);
                     var hashFilePath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), ".next/buildhash.txt");
                     var oldhash = File.Exists(hashFilePath) ?
                         File.ReadAllText(hashFilePath) : null;
@@ -308,6 +361,99 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                     }
                 }
 
+                if (resource is EavNpmInstallResource npmInstallResource)
+                {
+                    _logger.LogInformation("Processing EavNpmInstallResource: {ResourceName}", npmInstallResource.Name);
+                    var logger = _resourceLoggerService.GetLogger(npmInstallResource);
+
+                    try
+                    {
+                        // Step 0: If npm link is configured, prepare the monorepo first
+                        var npmLinkAnnotation = npmInstallResource.Project
+                            .Annotations.OfType<EAVFWNpmLinkAnnotation>().FirstOrDefault();
+
+                        if (npmLinkAnnotation != null)
+                        {
+                            logger.LogInformation("npm link configured, preparing monorepo at {MonorepoRoot}", npmLinkAnnotation.MonorepoRoot);
+
+                            await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                                state => state with { State = state.State with { Text = "Installing monorepo deps", Style = KnownResourceStateStyles.Info } });
+
+                            var monorepoInstallResult = await RunShellCommand(
+                                "npm install --force --ignore-scripts", npmLinkAnnotation.MonorepoRoot, logger, "NPM LINK MONOREPO INSTALL");
+
+                            if (monorepoInstallResult.ExitCode != 0)
+                            {
+                                logger.LogWarning("[EAVFW NPM LINK] Monorepo npm install failed with exit code {ExitCode}, continuing anyway", monorepoInstallResult.ExitCode);
+                            }
+
+                            await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                                state => state with { State = state.State with { Text = "Registering package links", Style = KnownResourceStateStyles.Info } });
+
+                            var linkSourceResult = await RunShellCommand(
+                                "npm run link", npmLinkAnnotation.MonorepoRoot, logger, "NPM LINK SOURCE");
+
+                            if (linkSourceResult.ExitCode != 0)
+                            {
+                                logger.LogWarning("[EAVFW NPM LINK] npm run link in monorepo failed with exit code {ExitCode}", linkSourceResult.ExitCode);
+                            }
+                            else
+                            {
+                                logger.LogInformation("[EAVFW NPM LINK] Monorepo package links registered successfully");
+                            }
+                        }
+
+                        // Step 1: Run npm install in project working directory
+                        logger.LogInformation("Starting npm install in {WorkingDir}", npmInstallResource.WorkingDirectory);
+
+                        await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                            state => state with { State = state.State with { Text = "Installing", Style = KnownResourceStateStyles.Info } });
+
+                        var result = await RunShellCommand("npm install --force", npmInstallResource.WorkingDirectory, logger, "NPM INSTALL");
+
+                        if (result.ExitCode == 0)
+                        {
+                            // Step 2: If npm link is configured, consume the symlinks in the project
+                            if (npmLinkAnnotation != null)
+                            {
+                                logger.LogInformation("Setting up npm link from {MonorepoRoot}", npmLinkAnnotation.MonorepoRoot);
+
+                                await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                                    state => state with { State = state.State with { Text = "Linking packages", Style = KnownResourceStateStyles.Info } });
+
+                                string linkCommand = "npm link --force @eavfw/apps @eavfw/next @eavfw/expressions @eavfw/manifest @eavfw/hooks @eavfw/forms @eavfw/utils";
+                                var consumeResult = await RunShellCommand(linkCommand, npmInstallResource.WorkingDirectory, logger, "NPM LINK CONSUME");
+
+                                if (consumeResult.ExitCode == 0)
+                                    logger.LogInformation("[EAVFW NPM LINK READY] npm link completed successfully");
+                                else
+                                    logger.LogWarning("[EAVFW NPM LINK FAILED] npm link consume failed with exit code {ExitCode}", consumeResult.ExitCode);
+                            }
+
+                            logger.LogInformation("[EAVFW NPM INSTALL READY] npm install completed successfully for {ResourceName}", npmInstallResource.Name);
+                            await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                                state => state with {
+                                    ExitCode = 0,
+                                    State = state.State with { Text = KnownResourceStates.Finished, Style = KnownResourceStateStyles.Success }
+                                });
+                        }
+                        else
+                        {
+                            logger.LogError("[EAVFW NPM INSTALL FAILED] npm install failed with exit code {ExitCode} for {ResourceName}", result.ExitCode, npmInstallResource.Name);
+                            await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                                state => state with {
+                                    ExitCode = result.ExitCode,
+                                    State = state.State with { Text = KnownResourceStates.Exited, Style = KnownResourceStateStyles.Error }
+                                });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError(ex, "Error during npm install for {ResourceName}: {Message}", npmInstallResource.Name, ex.Message);
+                        await _resourceNotificationService.PublishUpdateAsync(npmInstallResource,
+                            state => state with { State = state.State with { Text = "Install error", Style = KnownResourceStateStyles.Error } });
+                    }
+                }
 
                 if (resource is EavBuildResource eavBuildResource)
                 {
@@ -331,8 +477,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                             continue;
                         }
 
-                        logger.LogInformation("Calculating MD5 hash for source directory...");
-                        var hash = CreateMd5ForFolder(srcPath);
+                        logger.LogInformation("Calculating MD5 hash for source, models and packages...");
+                        var hash = FrontendBuildHash.Create(Path.GetDirectoryName(metadata.ProjectPath), modelDirectories);
                         logger.LogInformation("MD5 hash calculated: {Hash}", hash);
 
                         var hashFilePath = Path.Combine(Path.GetDirectoryName(metadata.ProjectPath), ".next/buildhash.txt");
@@ -352,7 +498,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                             // Platform-specific shell configuration
                             string shellExecutable;
                             string shellArgument;
-                            string buildCommand = $"npm install --force && {eavBuildResource.Command} " + string.Join(" ", eavBuildResource.Arguments);
+                            string buildCommand = $"{eavBuildResource.Command} " + string.Join(" ", eavBuildResource.Arguments);
 
                             if (OperatingSystem.IsWindows())
                             {
@@ -375,6 +521,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                 WorkingDirectory = eavBuildResource.Workingdirectory,
                                 Arguments = shellArgument,
                                 InheritEnv = true,
+                                EnvironmentVariables = { ["NODE_OPTIONS"] = "--max-old-space-size=2048" },
                                 OnOutputData = (data) => logger.LogInformation("[BUILD OUTPUT] {Data}", data),
                                 OnErrorData = (data) => logger.LogError("[BUILD ERROR] {Data}", data),
                                 OnStart = (pid) =>
@@ -389,6 +536,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
                                     if (exitcode == 0)
                                     {
+                                        logger.LogInformation("[EAVFW BUILD READY] Build completed successfully for {ResourceName}", eavBuildResource.Name);
                                         logger.LogInformation("Build completed successfully. Saving hash to {HashFile}", hashFilePath);
                                         try
                                         {
@@ -408,6 +556,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                     }
                                     else
                                     {
+                                        logger.LogError("[EAVFW BUILD FAILED] Build failed with exit code {ExitCode} for {ResourceName}", exitcode, eavBuildResource.Name);
                                         logger.LogError("Build failed with exit code {ExitCode}", exitcode);
                                     }
 
@@ -427,9 +576,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                         }
                         else
                         {
-                            logger.LogInformation("Source code unchanged (hash match). Skipping build.");
+                            logger.LogInformation("[EAVFW BUILD READY] Build skipped (unchanged) for {ResourceName}", eavBuildResource.Name);
+                            logger.LogInformation("Source, models and packages unchanged (hash match). Skipping build.");
                             await _resourceNotificationService.PublishUpdateAsync(eavBuildResource,
-                                    state => state with { State = state.State with { Text = KnownResourceStates.Finished, Style = KnownResourceStateStyles.Success } });
+                                    state => state with { ExitCode = 0, State = state.State with { Text = KnownResourceStates.Finished, Style = KnownResourceStateStyles.Success } });
 
                         }
                     }
@@ -443,6 +593,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                 }
             }
 
+            _logger.LogInformation("[EAVFW BUILD HOOK READY] BuildEAVFWAppsLifecycleHook completed");
             _logger.LogInformation("BuildEAVFWAppsLifecycleHook: Completed BeforeStartAsync");
 
         }
@@ -499,12 +650,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                             var targetDatabaseResourceName = targetDatabaseResourceAnnotation.TargetDatabaseResourceName;
                             logger.LogInformation("Target database resource name: {DatabaseResourceName}", targetDatabaseResourceName);
 
-                            var targetDatabaseResource = application.Resources.OfType<SqlServerDatabaseResource>().Single(r => r.Name == targetDatabaseResourceName);
-                            logger.LogInformation("Target database: {DatabaseName}", targetDatabaseResource.DatabaseName);
-
-                            var targetSQLServerResource = targetDatabaseResource.Parent;
-                            logger.LogInformation("Target SQL Server resource: {ServerResourceName}", targetSQLServerResource.Name);
-
+                            modelResource.TryGetLastAnnotation<CreateSigninTokenAnnotation>(out var tokenannotation);
+                            var database = ModelDatabase.For(targetDatabaseResourceAnnotation, tokenannotation);
+                            logger.LogInformation("Target database: {DatabaseName}", database.Name);
 
                             if (!modelResource.TryGetLastAnnotation(out DatabaseCreatedAnnotation createdatabaseannovation))
                             {
@@ -514,61 +662,39 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                             if (!createdatabaseannovation.Success)
                             {
 
-                                logger.LogInformation("Starting database creation for {DatabaseName} (Attempt {Attempt})", targetDatabaseResource.DatabaseName, createdatabaseannovation.Attempt);
+                                logger.LogInformation("Starting database creation for {DatabaseName} (Attempt {Attempt})", database.Name, createdatabaseannovation.Attempt);
                                 await _resourceNotificationService.PublishUpdateAsync(modelResource,
-                                    state => state with { State = new ResourceStateSnapshot($"Creating DB {targetDatabaseResource.DatabaseName} - Attempt {createdatabaseannovation.Attempt}", KnownResourceStateStyles.Info) });
+                                    state => state with { State = new ResourceStateSnapshot($"Creating DB {database.Name} - Attempt {createdatabaseannovation.Attempt}", KnownResourceStateStyles.Info) });
 
                                 try
                                 {
-                                    logger.LogInformation("Retrieving SQL Server connection string for {ServerName}", targetSQLServerResource.Name);
-                                    var serverConnectionString = await targetSQLServerResource.ConnectionStringExpression.GetValueAsync(CancellationToken.None);
-
-                                    // Log connection string (mask password for security)
-                                    var sanitizedConnectionString = new SqlConnectionStringBuilder(serverConnectionString) { Password = "***" }.ConnectionString;
-                                    logger.LogInformation("Connection string (sanitized): {ConnectionString}", sanitizedConnectionString);
-
-                                    logger.LogInformation("Opening connection to SQL Server...");
-                                    using var conn = new SqlConnection(serverConnectionString);
-                                    await conn.OpenAsync();
-                                    logger.LogInformation("Connection opened successfully");
-
-                                    SqlCommand cmd = conn.CreateCommand();
-                                    cmd.CommandText = $"""
-                                       IF NOT EXISTS(SELECT * FROM sys.databases WHERE name = '{targetDatabaseResource.DatabaseName}')
-                                       BEGIN
-                                         CREATE DATABASE [{targetDatabaseResource.DatabaseName}];
-                                         ALTER DATABASE [{targetDatabaseResource.DatabaseName}] SET RECOVERY SIMPLE;
-                                       END
-                                       """;
-
-                                    logger.LogInformation("Executing database creation command for {DatabaseName}", targetDatabaseResource.DatabaseName);
-                                    await cmd.ExecuteNonQueryAsync();
-                                    logger.LogInformation("Database {DatabaseName} created successfully", targetDatabaseResource.DatabaseName);
-
+                                    await database.CreateAsync(modelProjectPath, logger, cancellationToken);
+                                    logger.LogInformation("Database {DatabaseName} created successfully", database.Name);
+                                    logger.LogInformation("[EAVFW DB CREATE READY] Database {DatabaseName} created successfully", database.Name);
 
                                     await _resourceNotificationService.PublishUpdateAsync(modelResource,
-                                        state => state with { State = new ResourceStateSnapshot($"{targetDatabaseResource.DatabaseName} was created", KnownResourceStateStyles.Info) });
+                                        state => state with { State = new ResourceStateSnapshot($"{database.Name} was created", KnownResourceStateStyles.Info) });
 
                                     createdatabaseannovation.Success = true;
                                 }
                                 catch (InvalidOperationException invalid)
                                 {
                                     createdatabaseannovation.Attempt++;
-                                    logger.LogWarning(invalid, "Database creation failed with InvalidOperationException (Attempt {Attempt}). Endpoints may not be ready yet. Database: {DatabaseName}, Server: {ServerName}",
-                                        createdatabaseannovation.Attempt, targetDatabaseResource.DatabaseName, targetSQLServerResource.Name);
+                                    logger.LogWarning(invalid, "Database creation failed with InvalidOperationException (Attempt {Attempt}). Endpoints may not be ready yet. Database: {DatabaseName}",
+                                        createdatabaseannovation.Attempt, database.Name);
                                     throw;
                                 }
-                                catch (SqlException sqlexception)
+                                catch (DbException dbexception)
                                 {
                                     createdatabaseannovation.Attempt++;
-                                    logger.LogWarning(sqlexception, "Database creation failed with SqlException (Attempt {Attempt}). SQL Server may not be ready. Error Number: {ErrorNumber}, State: {State}, Database: {DatabaseName}",
-                                        createdatabaseannovation.Attempt, sqlexception.Number, sqlexception.State, targetDatabaseResource.DatabaseName);
+                                    logger.LogWarning(dbexception, "Database creation failed with {ExceptionType} (Attempt {Attempt}). The server may not be ready. Database: {DatabaseName}",
+                                        dbexception.GetType().Name, createdatabaseannovation.Attempt, database.Name);
                                     throw;
                                 }
                                 catch (Exception ex)
                                 {
                                     logger.LogError(ex, "Failed to create database {DatabaseName}. Exception type: {ExceptionType}, Message: {Message}",
-                                        targetDatabaseResource.DatabaseName, ex.GetType().Name, ex.Message);
+                                        database.Name, ex.GetType().Name, ex.Message);
 
                                     await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                         state => state with { State = new ResourceStateSnapshot(KnownResourceStates.FailedToStart, KnownResourceStateStyles.Error) });
@@ -585,47 +711,32 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
                             if (!migrationannotation.Success)
                             {
-                                logger.LogInformation("Starting migration process for {DatabaseName} (Attempt {Attempt})", targetDatabaseResource.DatabaseName, migrationannotation.Attempt);
+                                logger.LogInformation("Starting migration process for {DatabaseName} (Attempt {Attempt})", database.Name, migrationannotation.Attempt);
                                 await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                   state => state with { State = new ResourceStateSnapshot("Creating Migrations", KnownResourceStateStyles.Info) });
 
 
                                 try
                                 {
-                                    logger.LogInformation("Retrieving connection string for database {DatabaseName}", targetDatabaseResource.DatabaseName);
-                                    var connectionString = await targetDatabaseResource.ConnectionStringExpression.GetValueAsync(cancellationToken);
-
-                                    logger.LogInformation("Checking existing migrations count for {DatabaseName}", targetDatabaseResource.DatabaseName);
-                                    var migrationCount = await GetMigrationsCountAsync(targetDatabaseResource, connectionString, logger);
-                                    logger.LogInformation("Found {MigrationCount} existing migrations in {DatabaseName}", migrationCount, targetDatabaseResource.DatabaseName);
-
-                                    if (migrationCount == 0)
-                                    {
-                                        logger.LogInformation("No existing migrations found. Starting migration generation for {DatabaseName}", targetDatabaseResource.DatabaseName);
-                                        await DoMigrationAsync(modelProjectPath, targetDatabaseResourceAnnotation, targetDatabaseResource, connectionString, logger);
-                                        logger.LogInformation("Migration completed successfully for {DatabaseName}", targetDatabaseResource.DatabaseName);
-                                    }
-                                    else
-                                    {
-                                        logger.LogInformation("Skipping migration - {MigrationCount} migrations already exist in {DatabaseName}", migrationCount, targetDatabaseResource.DatabaseName);
-                                    }
+                                    await database.MigrateAsync(modelProjectPath, logger, cancellationToken);
 
                                     migrationannotation.Success = true;
+                                    logger.LogInformation("[EAVFW MIGRATION READY] Migrations applied successfully to {DatabaseName}", database.Name);
                                     await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                       state => state with { State = new ResourceStateSnapshot($"migrations was created", KnownResourceStateStyles.Info) });
 
                                 }
-                                catch (SqlException sqlexception)
+                                catch (DbException dbexception)
                                 {
                                     migrationannotation.Attempt++;
-                                    logger.LogWarning(sqlexception, "Migration failed with SqlException (Attempt {Attempt}). Error Number: {ErrorNumber}, State: {State}, Database: {DatabaseName}",
-                                        migrationannotation.Attempt, sqlexception.Number, sqlexception.State, targetDatabaseResource.DatabaseName);
+                                    logger.LogWarning(dbexception, "Migration failed with {ExceptionType} (Attempt {Attempt}). Database: {DatabaseName}",
+                                        dbexception.GetType().Name, migrationannotation.Attempt, database.Name);
                                     throw;
                                 }
                                 catch (Exception ex)
                                 {
                                     logger.LogError(ex, "Failed to create migrations for {DatabaseName}. Exception type: {ExceptionType}, Message: {Message}",
-                                        targetDatabaseResource.DatabaseName, ex.GetType().Name, ex.Message);
+                                        database.Name, ex.GetType().Name, ex.Message);
 
                                     await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                         state => state with { State = new ResourceStateSnapshot(KnownResourceStates.FailedToStart, KnownResourceStateStyles.Error) });
@@ -634,7 +745,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                 }
                             }
 
-                            if (modelResource.TryGetLastAnnotation<CreateSigninTokenAnnotation>(out var tokenannotation))
+                            if (tokenannotation != null)
                             {
                                 try
                                 {
@@ -676,6 +787,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                     }
 
 
+                                    logger.LogInformation("[EAVFW SIGNIN READY] Signin link created for {ResourceName}", modelResource.Name);
                                     await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                         state => state with { State = new ResourceStateSnapshot("signin link created", KnownResourceStateStyles.Info) });
 
@@ -693,6 +805,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                 logger.LogInformation("No CreateSigninTokenAnnotation found for {ResourceName}, skipping signin link creation", modelResource.Name);
                             }
 
+                            logger.LogInformation("[EAVFW MODEL READY] All operations completed successfully for {ResourceName}", modelResource.Name);
                             logger.LogInformation("Successfully completed all operations for {ResourceName}", modelResource.Name);
                             await _resourceNotificationService.PublishUpdateAsync(modelResource,
                                       state => state with { State = new ResourceStateSnapshot(KnownResourceStates.Finished, KnownResourceStateStyles.Success) });
@@ -706,6 +819,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                             {
                                 logger.LogError(ex, "Failed to process {ResourceName} after {RetryCount} attempts. Exception type: {ExceptionType}, Message: {Message}",
                                     modelResource.Name, retryCount, ex.GetType().Name, ex.Message);
+                                _aspirelogger.LogError("[EAVFW MODEL FAILED] Resource {ResourceName} failed after {RetryCount} attempts", modelResource.Name, retryCount);
                                 _aspirelogger.LogError(ex, "FINAL FAILURE: Resource {ResourceName} failed after {RetryCount} attempts", modelResource.Name, retryCount);
 
                                 await _resourceNotificationService.PublishUpdateAsync(modelResource,
@@ -734,117 +848,6 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
             }, cancellationToken);
             return Task.CompletedTask;
-        }
-
-        private static async Task DoMigrationAsync(string modelProjectPath, TargetDatabaseResourceAnnotation targetDatabaseResourceAnnotation, SqlServerDatabaseResource targetDatabaseResource, string connectionString, ILogger logger)
-        {
-            logger.LogInformation("Starting DoMigrationAsync for database {DatabaseName}, Model path: {ModelPath}", targetDatabaseResource.DatabaseName, modelProjectPath);
-
-            var variablegenerator = new SQLClientParameterGenerator();
-            var migrator = new SQLMigrationGenerator(variablegenerator, new ManifestPermissionGenerator(variablegenerator));
-
-            logger.LogInformation("Generating SQL migrations from manifest at {ManifestPath}", Path.GetDirectoryName(modelProjectPath));
-            var sqls = await migrator.GenerateSQL(Path.GetDirectoryName(modelProjectPath), true, targetDatabaseResourceAnnotation.SystemUsersTableName ?? "SystemUsers",
-                o =>
-                {
-                    o.UseNetTopologySuite();
-                });
-            logger.LogInformation("SQL migration generation completed");
-
-            var replacements = new Dictionary<string, string>
-            {
-                ["DBName"] = targetDatabaseResource.DatabaseName,
-                ["DBSchema"] = targetDatabaseResourceAnnotation.Schema,
-                ["SystemAdminSecurityGroupId"] = targetDatabaseResourceAnnotation.InitialSystemSecurityGroupId,
-                ["UserGuid"] = targetDatabaseResourceAnnotation.InitialIdentity.ToString(),
-                ["UserName"] = targetDatabaseResourceAnnotation.InitialUsername ?? "Poul Kjeldager",
-                ["UserEmail"] = targetDatabaseResourceAnnotation.InitialEmail,
-                ["UserPrincipalName"] = targetDatabaseResourceAnnotation.UserPrincipalName ?? "PoulKjeldagerSorensen"
-
-            };
-            logger.LogInformation("Replacements configured: DBName={DBName}, DBSchema={DBSchema}, UserEmail={UserEmail}",
-                replacements["DBName"], replacements["DBSchema"], replacements["UserEmail"]);
-
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            {
-                var files = new[] { sqls.SQL, sqls.Permissions };
-                logger.LogInformation("Opening connection to database {DatabaseName}", targetDatabaseResource.DatabaseName);
-                await conn.OpenAsync();
-                logger.LogInformation("Connection opened. Processing {FileCount} SQL files", files.Length);
-
-                int fileIndex = 0;
-                foreach (var file in files)
-                {
-                    fileIndex++;
-                    var fileType = fileIndex == 1 ? "Schema" : "Permissions";
-                    logger.LogInformation("Processing {FileType} SQL file ({FileIndex}/{FileCount})", fileType, fileIndex, files.Length);
-
-                    var cmdText = variablegenerator.DoReplacements(file, replacements);
-                    var sqlBatches = cmdText.Split("GO");
-                    logger.LogInformation("Found {BatchCount} SQL batches in {FileType} file", sqlBatches.Length, fileType);
-
-                    int batchIndex = 0;
-                    foreach (var sql in sqlBatches)
-                    {
-                        batchIndex++;
-                        using var cmd = conn.CreateCommand();
-
-                        cmd.CommandText = sql.Trim();
-
-                        if (!string.IsNullOrEmpty(cmd.CommandText))
-                        {
-                            logger.LogInformation("Executing {FileType} SQL batch {BatchIndex}/{BatchCount} ({Length} chars)",
-                                fileType, batchIndex, sqlBatches.Length, cmd.CommandText.Length);
-                            logger.LogDebug("SQL Command:\n{SQL}", cmd.CommandText);
-
-                            var r = await cmd.ExecuteNonQueryAsync();
-                            logger.LogInformation("Batch {BatchIndex} completed. Rows affected: {RowsAffected}", batchIndex, r);
-                        }
-                        else
-                        {
-                            logger.LogDebug("Skipping empty SQL batch {BatchIndex}", batchIndex);
-                        }
-                    }
-
-
-
-
-
-
-                }
-
-            }
-        }
-
-        private static async Task<int> GetMigrationsCountAsync(SqlServerDatabaseResource targetDatabaseResource, string connectionString, ILogger logger)
-        {
-            logger.LogInformation("Checking migrations count in database {DatabaseName}", targetDatabaseResource.DatabaseName);
-
-            var migrationCount = 0;
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            {
-                logger.LogInformation("Opening connection to check migrations in {DatabaseName}", targetDatabaseResource.DatabaseName);
-                await conn.OpenAsync();
-                logger.LogInformation("Connection opened for migrations check");
-
-                SqlCommand cmd = conn.CreateCommand();
-                cmd.CommandText = $"""
-                                       IF (EXISTS (SELECT *  FROM INFORMATION_SCHEMA.TABLES  WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '__MigrationsHistory'))
-                                       BEGIN
-                                          select count(*) from dbo.__MigrationsHistory
-                                       END
-                                       ELSE
-                                       BEGIN
-                                          select 0
-                                       END
-                                   """;
-                logger.LogDebug("Executing migration count query");
-                migrationCount = (int) await cmd.ExecuteScalarAsync();
-                logger.LogInformation("Migration count query completed. Found {MigrationCount} migrations", migrationCount);
-
-            }
-
-            return migrationCount;
         }
 
         public Task AfterResourcesCreatedAsync(DistributedApplicationModel application, CancellationToken cancellationToken)

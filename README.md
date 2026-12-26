@@ -51,10 +51,10 @@ have a max- or minLength as described in the `manifest`.
 | `minLength`         | Minimum length is {0}                | 1                    |
 | `maxLength`         | Maximum length is {0}                | 1                    |
 | **Numbers**         |                                      |                      |
-| `minimum`           | Much be larger than {0}              | 1                    |
-| `exclusiveMinimum`  | Much be larger than or equal to {0}  | 1                    |
-| `maximum`           | Much be smaller than {0}             | 1                    |
-| `exclusiveMaximum`  | Much be smaller than or equal to {0} | 1                    |
+| `minimum`           | Must be {0} or more                  | 1                    |
+| `exclusiveMinimum`  | Must be more than {0}                | 1                    |
+| `maximum`           | Must be {0} or less                  | 1                    |
+| `exclusiveMaximum`  | Must be less than {0}                | 1                    |
 
 **The error code is the property prefixed with `err-`, e.g., `err-minLength`**.
 

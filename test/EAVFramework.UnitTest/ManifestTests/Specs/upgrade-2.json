@@ -1,0 +1,76 @@
+{
+  "version": "1.0.1",
+  "entities": {
+    "Party": {
+      "schemaName": "Party",
+      "logicalName": "party",
+      "pluralName": "Parties",
+      "collectionSchemaName": "Parties",
+      "abstract": true,
+      "mappingStrategy": "TPT",
+      "attributes": {
+        "Id": {"schemaName": "Id", "logicalName": "id", "type": {"type": "guid"}, "isPrimaryKey": true},
+        "Name": {"schemaName": "Name", "logicalName": "name", "type": {"type": "string", "maxLength": 100}, "isPrimaryField": true},
+        "Phone": {"schemaName": "Phone", "logicalName": "phone", "type": {"type": "string", "maxLength": 30, "required": true}},
+        "Row Version": {"schemaName": "RowVersion", "logicalName": "rowversion", "type": {"type": "binary"}, "isRowVersion": true, "isRequired": true}
+      }
+    },
+    "Customer": {
+      "schemaName": "Customer",
+      "logicalName": "customer",
+      "pluralName": "Customers",
+      "collectionSchemaName": "Customers",
+      "TPT": "Party",
+      "keys": {"IX_Name": ["Level"]},
+      "attributes": {
+        "Id": {"schemaName": "Id", "logicalName": "id", "type": {"type": "guid"}, "isPrimaryKey": true},
+        "Level": {"schemaName": "Level", "logicalName": "level", "type": {"type": "integer"}}
+      }
+    },
+    "Order": {
+      "schemaName": "Order",
+      "logicalName": "order",
+      "pluralName": "Orders",
+      "collectionSchemaName": "Orders",
+      "keys": {"IX_Name": ["Weight"]},
+      "attributes": {
+        "Id": {"schemaName": "Id", "logicalName": "id", "type": {"type": "guid"}, "isPrimaryKey": true},
+        "Name": {"schemaName": "Name", "logicalName": "name", "type": {"type": "string", "maxLength": 200}, "isPrimaryField": true},
+        "Notes": {"schemaName": "Notes", "logicalName": "notes", "type": {"type": "multilinetext"}},
+        "Amount": {"schemaName": "Amount", "logicalName": "amount", "type": {"type": "decimal", "sql": {"precision": 18, "scale": 4}}},
+        "Weight": {"schemaName": "Weight", "logicalName": "weight", "type": {"type": "number"}},
+        "Quantity": {"schemaName": "Quantity", "logicalName": "quantity", "type": {"type": "decimal", "sql": {"precision": 18, "scale": 4}}},
+        "Time": {"schemaName": "Time", "logicalName": "time", "type": {"type": "time"}},
+        "Due": {"schemaName": "Due", "logicalName": "due", "type": {"type": "datetime"}, "isRequired": true},
+        "Customer Id": {"schemaName": "CustomerId", "logicalName": "customerid", "type": {"type": "lookup", "referenceType": "Customer", "cascade": {"delete": "cascade"}}},
+        "Row Version": {"schemaName": "RowVersion", "logicalName": "rowversion", "type": {"type": "binary"}, "isRowVersion": true},
+        "Phone": {"schemaName": "Phone", "logicalName": "phone", "type": {"type": "string", "maxLength": 30}},
+        "Parent Id": {"schemaName": "ParentId", "logicalName": "parentid", "type": {"type": "lookup", "referenceType": "Order", "index": {"unique": false}}}
+      }
+    },
+    "Very Long Entity Name": {
+      "schemaName": "OpenIdConnectAuthorizationScopeReference",
+      "logicalName": "openidconnectauthorizationscopereference",
+      "pluralName": "OpenIdConnectAuthorizationScopeReferences",
+      "collectionSchemaName": "OpenIdConnectAuthorizationScopeReferences",
+      "attributes": {
+        "Id": {"schemaName": "Id", "logicalName": "id", "type": {"type": "guid"}, "isPrimaryKey": true},
+        "Name": {"schemaName": "Name", "logicalName": "name", "type": {"type": "string"}, "isPrimaryField": true},
+        "Order Reference Id One": {"schemaName": "OpenIdConnectAuthorizationOrderOneId", "logicalName": "openidconnectauthorizationorderoneid", "type": {"type": "lookup", "referenceType": "Order"}},
+        "Order Reference Id Two": {"schemaName": "OpenIdConnectAuthorizationOrderTwoId", "logicalName": "openidconnectauthorizationordertwoid", "type": {"type": "lookup", "referenceType": "Order"}}
+      }
+    },
+    "Product": {
+      "schemaName": "Product",
+      "logicalName": "product",
+      "pluralName": "Products",
+      "collectionSchemaName": "Products",
+      "keys": {"IX_Name": ["Name"]},
+      "attributes": {
+        "Id": {"schemaName": "Id", "logicalName": "id", "type": {"type": "guid"}, "isPrimaryKey": true},
+        "Name": {"schemaName": "Name", "logicalName": "name", "type": {"type": "string"}, "isPrimaryField": true},
+        "Order Id": {"schemaName": "OrderId", "logicalName": "orderid", "type": {"type": "lookup", "referenceType": "Order"}}
+      }
+    }
+  }
+}

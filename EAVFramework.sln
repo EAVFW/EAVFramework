@@ -24,6 +24,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 	ProjectSection(SolutionItems) = preProject
 		.github\workflows\.releaserc = .github\workflows\.releaserc
 		.github\workflows\build.yml = .github\workflows\build.yml
+		.github\workflows\data-sources.yml = .github\workflows\data-sources.yml
 		.github\workflows\release.yml = .github\workflows\release.yml
 		.github\workflows\todo.yml = .github\workflows\todo.yml
 	EndProjectSection
@@ -41,6 +42,20 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EFCoreDefaultTPTMigration", "learning\EFCoreDefaultTPTMigration\EFCoreDefaultTPTMigration.csproj", "{7A37AF94-5609-4046-86FF-F5195FE1097E}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EAVFramework.Extensions.Aspire.Hosting", "aspire\EAVFramework.Extensions.Aspire.Hosting\EAVFramework.Extensions.Aspire.Hosting.csproj", "{AFAFABAE-02EB-487D-A5A0-55E20E3F9CAB}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "providers", "providers", "{D9007A03-FD03-1159-6598-E081D0A1BEBA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.PostgreSql", "providers\EAVFramework.PostgreSql\EAVFramework.PostgreSql.csproj", "{9B9C91A5-2E6A-4939-AC89-E6555A84F618}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Sqlite", "providers\EAVFramework.Sqlite\EAVFramework.Sqlite.csproj", "{41176012-A514-4C58-A16E-2434F0E6FE74}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Extensions.Aspire.Hosting.PostgreSql", "aspire\EAVFramework.Extensions.Aspire.Hosting.PostgreSql\EAVFramework.Extensions.Aspire.Hosting.PostgreSql.csproj", "{CA7B79D4-22E8-459B-830F-1B2EE5F42C65}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Extensions.Aspire.Hosting.Sqlite", "aspire\EAVFramework.Extensions.Aspire.Hosting.Sqlite\EAVFramework.Extensions.Aspire.Hosting.Sqlite.csproj", "{90C67686-AE7B-410F-9DC5-855BE5709EB7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Conformance", "test\EAVFramework.Conformance\EAVFramework.Conformance.csproj", "{76A6102D-DF48-451E-90F3-B7CCED4C9B94}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Extensions.Aspire.Hosting.Tests", "test\EAVFramework.Extensions.Aspire.Hosting.Tests\EAVFramework.Extensions.Aspire.Hosting.Tests.csproj", "{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -84,6 +99,28 @@ Global
 		{AFAFABAE-02EB-487D-A5A0-55E20E3F9CAB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AFAFABAE-02EB-487D-A5A0-55E20E3F9CAB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{AFAFABAE-02EB-487D-A5A0-55E20E3F9CAB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B9C91A5-2E6A-4939-AC89-E6555A84F618}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B9C91A5-2E6A-4939-AC89-E6555A84F618}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B9C91A5-2E6A-4939-AC89-E6555A84F618}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B9C91A5-2E6A-4939-AC89-E6555A84F618}.Release|Any CPU.Build.0 = Release|Any CPU
+		{41176012-A514-4C58-A16E-2434F0E6FE74}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{41176012-A514-4C58-A16E-2434F0E6FE74}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{41176012-A514-4C58-A16E-2434F0E6FE74}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{41176012-A514-4C58-A16E-2434F0E6FE74}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CA7B79D4-22E8-459B-830F-1B2EE5F42C65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CA7B79D4-22E8-459B-830F-1B2EE5F42C65}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CA7B79D4-22E8-459B-830F-1B2EE5F42C65}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CA7B79D4-22E8-459B-830F-1B2EE5F42C65}.Release|Any CPU.Build.0 = Release|Any CPU
+		{90C67686-AE7B-410F-9DC5-855BE5709EB7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90C67686-AE7B-410F-9DC5-855BE5709EB7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{90C67686-AE7B-410F-9DC5-855BE5709EB7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{90C67686-AE7B-410F-9DC5-855BE5709EB7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{76A6102D-DF48-451E-90F3-B7CCED4C9B94}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{76A6102D-DF48-451E-90F3-B7CCED4C9B94}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -98,6 +135,10 @@ Global
 		{D1AAA8DB-FCFF-4600-A9C5-271D386EA37F} = {F9381B30-0D08-4F6D-9012-750350F5A99D}
 		{7A37AF94-5609-4046-86FF-F5195FE1097E} = {F9381B30-0D08-4F6D-9012-750350F5A99D}
 		{AFAFABAE-02EB-487D-A5A0-55E20E3F9CAB} = {000AD218-EE1D-4478-A4FB-BEC306DCFBD1}
+		{9B9C91A5-2E6A-4939-AC89-E6555A84F618} = {D9007A03-FD03-1159-6598-E081D0A1BEBA}
+		{41176012-A514-4C58-A16E-2434F0E6FE74} = {D9007A03-FD03-1159-6598-E081D0A1BEBA}
+		{CA7B79D4-22E8-459B-830F-1B2EE5F42C65} = {000AD218-EE1D-4478-A4FB-BEC306DCFBD1}
+		{90C67686-AE7B-410F-9DC5-855BE5709EB7} = {000AD218-EE1D-4478-A4FB-BEC306DCFBD1}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {39A465A1-3369-4D33-A6F3-32C4FA834213}

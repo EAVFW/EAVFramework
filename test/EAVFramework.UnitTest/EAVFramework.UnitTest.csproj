@@ -24,10 +24,12 @@
     
     <ProjectReference Include="../../src/EAVFramework.csproj" />    
     <ProjectReference Include="..\..\sdk\EAVFW.Extensions.Manifest.SDK.csproj" />
+    <ProjectReference Include="../../providers/EAVFramework.PostgreSql/EAVFramework.PostgreSql.csproj" />
+    <ProjectReference Include="../../providers/EAVFramework.Sqlite/EAVFramework.Sqlite.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="ManifestTests/Specs/*.sql">
+    <None Update="ManifestTests/Specs/*.sql;ManifestTests/Specs/PostgreSql/*.sql;ManifestTests/Specs/Sqlite/*.sql;ManifestTests/Specs/upgrade-*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

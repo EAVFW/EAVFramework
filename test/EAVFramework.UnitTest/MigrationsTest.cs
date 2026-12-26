@@ -37,7 +37,6 @@ namespace EAVFramework.UnitTest
             where TContext: DynamicContext
         {
             var configuration = new ConfigurationBuilder()
-                .AddEnvironmentVariables()
                 .AddInMemoryCollection(new Dictionary<string, string>
                 {
 
@@ -46,6 +45,7 @@ namespace EAVFramework.UnitTest
 
 
                 })
+                .AddEnvironmentVariables()
                 .Build();
 
             var services = new ServiceCollection();
@@ -107,9 +107,11 @@ namespace EAVFramework.UnitTest
 
                     connection.Open();
 
-                    await ExecuteCommand(connection, "DROP DATABASE [DynManifest]");
+                    var database = new SqlConnectionStringBuilder(configuration.GetConnectionString("ApplicationDB")).InitialCatalog;
 
-                    await ExecuteCommand(connection, "CREATE DATABASE [DynManifest];ALTER DATABASE [DynManifest] SET RECOVERY SIMPLE;");
+                    await ExecuteCommand(connection, $"DROP DATABASE [{database}]");
+
+                    await ExecuteCommand(connection, $"CREATE DATABASE [{database}];ALTER DATABASE [{database}] SET RECOVERY SIMPLE;");
 
                 }
 

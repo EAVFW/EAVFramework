@@ -1,3 +1,4 @@
+using EAVFramework.DataSources;
 using EAVFramework.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -144,6 +145,7 @@ namespace EAVFramework
                 MigrationBuilderDropTable = Resolve(() => typeof(MigrationBuilder).GetMethod(nameof(MigrationBuilder.DropTable)), "MigrationBuilderDropTable"),
                 MigrationBuilderCreateTable = Resolve(() => typeof(MigrationBuilder).GetMethod(nameof(MigrationBuilder.CreateTable)), "MigrationBuilderCreateTable"),
                 MigrationBuilderSQL = Resolve(() => typeof(MigrationBuilder).GetMethod(nameof(MigrationBuilder.Sql)), "MigrationBuilderSQL"),
+                MigrationBuilderCopyFromBaseTable = Resolve(() => typeof(BaseTableCopy).GetMethod(nameof(BaseTableCopy.Add)), "MigrationBuilderCopyFromBaseTable"),
 
                 /**
                  * EF 7.0 introduced bool[]? descending = null as an extra paramter, breaking from 6.0. We just null cascade to try both

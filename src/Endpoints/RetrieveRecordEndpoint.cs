@@ -22,6 +22,10 @@ namespace EAVFramework.Endpoints
             var routeValues = context.GetRouteData().Values;
             var recordId = routeValues[RouteParams.RecordIdRouteParam] as string;
             var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
+
+            if (!_context.HasQueryableEntity(entityName))
+                return new NotFoundResult();
+
             context.Request.QueryString = context.Request.QueryString.Add("$filter", $"id eq {recordId}");
 
             var query = await _context.ExecuteHttpRequest(entityName, context.Request);
@@ -49,6 +53,10 @@ namespace EAVFramework.Endpoints
             var routeValues = context.GetRouteData().Values;
             var recordId = routeValues[RouteParams.RecordIdRouteParam] as string;
             var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
+
+            if (!_context.HasQueryableEntity(entityName))
+                return new NotFoundResult();
+
             context.Request.QueryString = context.Request.QueryString.Add("$filter", $"id eq {recordId}");
 
             var query = await _context.ExecuteHttpRequest(entityName, context.Request);

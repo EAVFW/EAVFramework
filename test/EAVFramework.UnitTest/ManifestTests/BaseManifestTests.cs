@@ -12,8 +12,11 @@ using Newtonsoft.Json.Linq;
 using Sprache;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace EAVFramework.UnitTest.ManifestTests
@@ -121,7 +124,6 @@ namespace EAVFramework.UnitTest.ManifestTests
         public async Task<(IServiceProvider, Guid, ClaimsPrincipal)> Setup(Func<IServiceProvider,JToken> manifest)
         {
             var configuration = new ConfigurationBuilder()
-                .AddEnvironmentVariables()
                 .AddInMemoryCollection(new Dictionary<string, string>
                 {
 
@@ -130,6 +132,7 @@ namespace EAVFramework.UnitTest.ManifestTests
 
 
                 })
+                .AddEnvironmentVariables()
                 .Build();
 
             var services = new ServiceCollection();
@@ -183,9 +186,11 @@ namespace EAVFramework.UnitTest.ManifestTests
 
                     connection.Open();
 
-                    await ExecuteCommand(connection, "DROP DATABASE [DynManifest]");
+                    var database = new SqlConnectionStringBuilder(configuration.GetConnectionString("ApplicationDB")).InitialCatalog;
 
-                    await ExecuteCommand(connection, "CREATE DATABASE [DynManifest];ALTER DATABASE [DynManifest] SET RECOVERY SIMPLE;");
+                    await ExecuteCommand(connection, $"DROP DATABASE [{database}]");
+
+                    await ExecuteCommand(connection, $"CREATE DATABASE [{database}];ALTER DATABASE [{database}] SET RECOVERY SIMPLE;");
 
                 }
 
@@ -284,9 +289,25 @@ namespace EAVFramework.UnitTest.ManifestTests
             var sql = migrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent| MigrationsSqlGenerationOptions.Script | MigrationsSqlGenerationOptions.NoTransactions);
             //migrator.Migrate("0");
             //migrator.Migrate();
+            DumpScript(schema, sql);
             return (sql,sp );
         }
          
+        /// <summary>
+        /// Writes the raw script to the directory named by EAVFW_SQL_DUMP. The golden comparison normalizes
+        /// whitespace and batches; two dumps show whether the scripts are byte for byte the same.
+        /// </summary>
+        private static void DumpScript(string schema, string sql)
+        {
+            var directory = Environment.GetEnvironmentVariable("EAVFW_SQL_DUMP");
+            if (string.IsNullOrEmpty(directory))
+                return;
+
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, $"{schema}-{hash}.sql"), sql);
+        }
+
         protected (string, IServiceProvider) RunDBWithSchema(string schema, params JToken[] manifests)
         {
             return RunDBWithSchema(schema, (sp) => Task.FromResult( manifests));

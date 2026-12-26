@@ -73,6 +73,11 @@ namespace EAVFramework.Shared.V2
         public MethodInfo MigrationBuilderDropTable { get; set; }
         public MethodInfo MigrationBuilderCreateTable { get; set; }
         public MethodInfo MigrationBuilderSQL { get; set; }
+
+        /// <summary>
+        /// Static method (migration builder, schema, table, base table, columns) that copies the values of a base table.
+        /// </summary>
+        public MethodInfo MigrationBuilderCopyFromBaseTable { get; set; }
         public MethodInfo MigrationBuilderCreateIndex { get; set; }
         public MethodInfo MigrationBuilderDropIndex { get; set; }
         public MethodInfo MigrationsBuilderAddColumn { get; set; }
