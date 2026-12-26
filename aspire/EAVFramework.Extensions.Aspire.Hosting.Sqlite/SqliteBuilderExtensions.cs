@@ -24,13 +24,17 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             var file = Path.GetFullPath(path ?? Path.Combine(".data", $"{name}.db"), builder.AppHostDirectory);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
 
+            // The dashboard shows the path from the AppHost: the end of a full path does not fit there.
+            // On Windows the file can be on another drive, and then this is still the full path.
+            var shown = Path.GetRelativePath(builder.AppHostDirectory, file);
+
             return builder.AddResource(new SqliteDatabaseResource(name, file))
                 .ExcludeFromManifest()
                 .WithInitialState(new CustomResourceSnapshot
                 {
                     ResourceType = "SQLite",
                     State = KnownResourceStates.Running,
-                    Properties = [new(CustomResourceKnownProperties.Source, file)],
+                    Properties = [new(CustomResourceKnownProperties.Source, shown)],
                 });
         }
     }
