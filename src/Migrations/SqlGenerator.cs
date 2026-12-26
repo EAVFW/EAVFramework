@@ -68,6 +68,12 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
         }
 
         /// <summary>
+        /// Some tools, such as sqlcmd, turn this off, and SQL Server then refuses the unique indexes with a condition.
+        /// It is on already for a connection from .NET.
+        /// </summary>
+        private const string SqlServerSettings = "SET QUOTED_IDENTIFIER ON;\n";
+
+        /// <summary>
         /// Generates the scripts for SQL Server.
         /// </summary>
         public async Task<MigrationResult> GenerateSQL(string projectPath, bool shouldGeneratePermissions, string systemEntity,
@@ -75,9 +81,10 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
         {
             var result = GenerateSchema(SqlServerDataSource.Instance, projectPath,
                 (options, schema) => options.UseEAVSqlServer("dummy", schema, extend));
+            result.SQL = SqlServerSettings + "GO\n\n" + result.SQL;
 
             if (shouldGeneratePermissions)
-                result.Permissions = await InitializeSystemAdministrator(result.Model, systemEntity);
+                result.Permissions = SqlServerSettings + "GO\n\n" + await InitializeSystemAdministrator(result.Model, systemEntity);
 
             return result;
         }
