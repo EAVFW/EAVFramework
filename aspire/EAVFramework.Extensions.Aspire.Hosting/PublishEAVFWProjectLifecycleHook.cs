@@ -332,8 +332,29 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext,
             CancellationToken cancellationToken)
         {
-            eventing.Subscribe<BeforeStartEvent>((@event, token) => BeforeStartAsync(@event.Model, token));
+            // The dashboard first opens when this event is handled, and the first npm install can take minutes. So the app is
+            // built beside it, and waits for its build as any resource. A publish has no such resources, and needs the build now.
+            eventing.Subscribe<BeforeStartEvent>((@event, token) =>
+            {
+                if (!executionContext.IsRunMode)
+                    return BeforeStartAsync(@event.Model, token);
+
+                _ = Task.Run(() => BuildInBackgroundAsync(@event.Model, token), CancellationToken.None);
+                return Task.CompletedTask;
+            });
             return Task.CompletedTask;
+        }
+
+        private async Task BuildInBackgroundAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await BeforeStartAsync(appModel, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "The app could not be built: {Message}", ex.Message);
+            }
         }
 
         public async Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken = default)
