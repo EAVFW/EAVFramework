@@ -37,6 +37,43 @@ The app must use the same data source in its `AddDbContext`.
 SQL Server is migrated when the database is empty. The other sources are brought up to the latest manifest on every start.
 
 
+## When the tables cannot be made
+
+The model resource, such as `myapp-model`, makes the tables when the app starts. When that fails, it ends as `Failed to start`,
+and its log says why. An error from the database is tried again first, because the database may not be ready yet.
+
+When a version of the model is new in the database, its complete manifest is copied to `obj/manifest.applied.g.json` in the
+model project. The tool `eavfw` uses the copy to tell you what will change. Do not commit it.
+
+
+## Buttons for the model
+
+The model resource has two buttons in the dashboard:
+
+| Button | What it does |
+|---|---|
+| Generate | Checks the model, and makes the complete manifest. |
+| Begin a new version | Asks first. Then it keeps this version of the model and begins the next. |
+
+They run the command line tool `eavfw` in the folder of the model. The app needs the tool:
+
+```
+dotnet tool install eavfw
+```
+
+The answer opens when the tool is done. It is the same text as in a terminal, and it is also in the log of the model. New
+tables and columns come the next time you start the app.
+
+An app without a model resource can have the buttons on another resource. Give the folder that has `manifest.json`, relative to
+the AppHost:
+
+```
+portal.WithEAVFWCommands("../../src/MyApp.Models");
+```
+
+The buttons are for people in the dashboard. An agent or a script runs the tool itself: `dotnet eavfw generate`.
+
+
 ## Test users
 
 Test users are people you can sign in as during development. They are in one file next to the AppHost, `testusers.json`:
@@ -72,8 +109,9 @@ What happens on each start:
 - A user that is missing is added. A user with the same email is kept as it is, and upper and lower case do not matter.
 - A user gets the roles that are missing. Roles are only added, never taken away.
 - A user that you remove from the file stays in the database. Remove the user in the app, or start with a new database.
-- A role that the app does not have is skipped, with an error in the log of the model. The error has the names of the roles
-  that the app does have. A new app has one role, `System Administrator`. You make other roles in the app.
+- A role that the app does not have is made, without permissions. The log of the model says so, and names the roles that the
+  app had. Give the new role permissions in the app. If the name was a mistake, correct it in the file and delete the role
+  in the app.
 - A mistake in the file stops the start, with a message that says what to correct.
 
 Test users are only for development. The list is empty and nothing is added when the AppHost publishes, or when its environment
