@@ -56,3 +56,6 @@ public class PostgreSqlTelemetryTests() : TelemetrySuite(TestedSources.PostgreSq
 
 [TestClass, TestCategory("PostgreSql")]
 public class PostgreSqlOptionsTests() : OptionsSuite(TestedSources.PostgreSql);
+
+[TestClass, TestCategory("PostgreSql")]
+public class PostgreSqlDatabaseHealthTests() : DatabaseHealthSuite(TestedSources.PostgreSql);

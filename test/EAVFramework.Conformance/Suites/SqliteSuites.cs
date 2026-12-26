@@ -56,3 +56,6 @@ public class SqliteTelemetryTests() : TelemetrySuite(TestedSources.Sqlite);
 
 [TestClass, TestCategory("Sqlite")]
 public class SqliteOptionsTests() : OptionsSuite(TestedSources.Sqlite);
+
+[TestClass, TestCategory("Sqlite")]
+public class SqliteDatabaseHealthTests() : DatabaseHealthSuite(TestedSources.Sqlite);

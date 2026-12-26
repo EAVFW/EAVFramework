@@ -56,3 +56,6 @@ public class SqlServerTelemetryTests() : TelemetrySuite(TestedSources.SqlServer)
 
 [TestClass, TestCategory("SqlServer")]
 public class SqlServerOptionsTests() : OptionsSuite(TestedSources.SqlServer);
+
+[TestClass, TestCategory("SqlServer")]
+public class SqlServerDatabaseHealthTests() : DatabaseHealthSuite(TestedSources.SqlServer);

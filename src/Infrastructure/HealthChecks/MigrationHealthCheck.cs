@@ -6,6 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,8 +34,16 @@ namespace EAVFramework.Infrastructure.HealthChecks
                 var dbContext = _serviceProvider.GetRequiredService<T>();
                 var migrator = dbContext.Database.GetInfrastructure().GetRequiredService<IMigrator>();
                 var sql = migrator.GenerateScript();
-                var pending = dbContext.Database.GetPendingMigrations();
-                if (pending.Any())
+                var migrations = dbContext.Database.GetInfrastructure().GetRequiredService<IMigrationsAssembly>().Migrations;
+                var applied = new HashSet<string>(dbContext.Database.GetAppliedMigrations(), StringComparer.OrdinalIgnoreCase);
+
+                // The history has the id of a migration, like dbo_1_0_0. The key of the migration has a number in front.
+                var pending = migrations
+                    .Where(migration => !applied.Contains(migration.Key) &&
+                        !applied.Contains(migration.Value.GetCustomAttribute<MigrationAttribute>()?.Id ?? migration.Key))
+                    .Select(migration => migration.Key)
+                    .ToList();
+                if (pending.Count > 0)
                 {
                     return Task.FromResult(HealthCheckResult.Unhealthy("missing migrations", data: new Dictionary<string, object> { ["pending"] = pending }));
                 }
