@@ -99,9 +99,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
                 ["DBSchema"] = target.Schema,
                 ["SystemAdminSecurityGroupId"] = target.InitialSystemSecurityGroupId,
                 ["UserGuid"] = target.InitialIdentity.ToString(),
-                ["UserName"] = target.InitialUsername ?? "Poul Kjeldager",
+                ["UserName"] = target.InitialUsername ?? "Admin",
                 ["UserEmail"] = target.InitialEmail,
-                ["UserPrincipalName"] = target.UserPrincipalName ?? "PoulKjeldagerSorensen"
+                ["UserPrincipalName"] = target.UserPrincipalName ?? "Admin"
 
             };
             logger.LogInformation("Replacements configured: DBName={DBName}, DBSchema={DBSchema}, UserEmail={UserEmail}",
@@ -151,6 +151,23 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             }
         }
 
+        /// <summary>Counts the migrations in the history of the model, which is in the schema of the model.</summary>
+        internal static string CountMigrationsSql(string schema)
+        {
+            schema ??= "dbo";
+
+            return $"""
+                IF (EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{schema.Replace("'", "''")}' AND TABLE_NAME = '__MigrationsHistory'))
+                BEGIN
+                   select count(*) from [{schema.Replace("]", "]]")}].__MigrationsHistory
+                END
+                ELSE
+                BEGIN
+                   select 0
+                END
+                """;
+        }
+
         private async Task<int> GetMigrationsCountAsync(string connectionString, ILogger logger)
         {
             logger.LogInformation("Checking migrations count in database {DatabaseName}", Name);
@@ -163,16 +180,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
                 logger.LogInformation("Connection opened for migrations check");
 
                 SqlCommand cmd = conn.CreateCommand();
-                cmd.CommandText = $"""
-                                       IF (EXISTS (SELECT *  FROM INFORMATION_SCHEMA.TABLES  WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '__MigrationsHistory'))
-                                       BEGIN
-                                          select count(*) from dbo.__MigrationsHistory
-                                       END
-                                       ELSE
-                                       BEGIN
-                                          select 0
-                                       END
-                                   """;
+                cmd.CommandText = CountMigrationsSql(target.Schema);
                 logger.LogDebug("Executing migration count query");
                 migrationCount = (int) await cmd.ExecuteScalarAsync();
                 logger.LogInformation("Migration count query completed. Found {MigrationCount} migrations", migrationCount);
