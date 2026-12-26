@@ -215,13 +215,10 @@ namespace EAVFramework.Extensions
 
                     if (!result.Success)
                     {
+                        logger.LogWarning("Login Failed, {errorMessage}", result.ErrorMessage);
+                        metrics?.SigninFailed(auth.AuthenticationName);
 
-
-                        var redirectUrl = callbackUrl + $"{(callbackUrl.Contains('?') ? "&" : "?")}error={result.ErrorCode}&error_message={result.ErrorMessage}&error_subcode={result.ErrorSubCode}";
-
-                        logger.LogWarning("Login Failed, {errorMessage}, redirecting to {redirectUrl}", result.ErrorMessage, redirectUrl);
-
-                        httpcontext.Response.Redirect(redirectUrl);
+                        RedirectToLoginWithError(httpcontext, auth.AuthenticationName, result.ErrorCode, result.ErrorSubCode, result.ErrorMessage);
                     }
 
                     //  await requestDelegate(httpcontext);
@@ -234,15 +231,12 @@ namespace EAVFramework.Extensions
                     {
 
                         /**
-                         * If there is an error on the querystring, we will short cut out to the
-                         * acount callback endpoint to propergate the error to endusers.
+                         * If there is an error on the querystring, the login page tells the user about it.
                          */
                         if (!string.IsNullOrEmpty(error))
                         {
-
-                            httpcontext.Response.Redirect(
-                                $"{httpcontext.Request.PathBase}/account/login/callback?provider={auth.AuthenticationName}&error={error}&error_message={error_message}&error_subcode={error_subcode}");
-
+                            metrics?.SigninFailed(auth.AuthenticationName);
+                            RedirectToLoginWithError(httpcontext, auth.AuthenticationName, error, error_subcode, error_message);
 
                             return;
                         }
@@ -280,6 +274,14 @@ namespace EAVFramework.Extensions
                                 HttpContext = httpcontext
                             });
 
+                            if (ticketinfo == null)
+                            {
+                                metrics?.SigninFailed(auth.AuthenticationName);
+                                RedirectToLoginWithError(httpcontext, auth.AuthenticationName, "invalid_request", "sign_in_not_found", "The sign-in was not found. Try again.");
+
+                                return;
+                            }
+
                             request.Ticket = QueryHelpers.ParseNullableQuery
                                  (Encoding.UTF8.GetString(CryptographyHelpers.Decrypt(request.HandleId.ToString("N").Sha512(), request.HandleId.ToString("N").Sha1(), ticketinfo.Ticket)))
                                  ?? new Dictionary<string, StringValues> { };
@@ -292,15 +294,12 @@ namespace EAVFramework.Extensions
                         var result = await auth.OnCallback(request);
 
                         /**
-                         * If the auth provider returns an error, we will redirect to the account callback
-                         * endpoint to propogate the error to the end user.
+                         * If the auth provider returns an error, the login page tells the user about it.
                          */
                         if (!result.Success)
                         {
-
-                            httpcontext.Response.Redirect(
-                                $"{httpcontext.Request.PathBase}/account/login/callback?provider={auth.AuthenticationName}&error={result.ErrorCode}&error_message={result.ErrorMessage}&error_subcode={result.ErrorSubCode}");
-
+                            metrics?.SigninFailed(auth.AuthenticationName);
+                            RedirectToLoginWithError(httpcontext, auth.AuthenticationName, result.ErrorCode, result.ErrorSubCode, result.ErrorMessage);
 
                             return;
                         }
@@ -325,7 +324,7 @@ namespace EAVFramework.Extensions
                                 RedirectUri = request.RedirectUri
                             });
 
-                        httpcontext.Response.Redirect($"{httpcontext.Request.PathBase}/account/login/callback?provider{auth.AuthenticationName}");
+                        httpcontext.Response.Redirect($"{httpcontext.Request.PathBase}/account/login/callback?provider={auth.AuthenticationName}");
 
 
 
@@ -337,7 +336,7 @@ namespace EAVFramework.Extensions
                 async r =>
                 {
                     var hasReturnUrl = r.Request.Query.TryGetValue("returnUrl", out StringValues returnUrlHeaders);
-                    var redirect = hasReturnUrl ? returnUrlHeaders.FirstOrDefault() : "/";
+                    var redirect = hasReturnUrl ? returnUrlHeaders.FirstOrDefault() : $"{r.Request.PathBase}/";
                     // store the redirect in a cookie
                     // r.Response.Cookies.Append(Constants.DefaultLoginRedirectCookie, redirect);
 
@@ -346,7 +345,7 @@ namespace EAVFramework.Extensions
                     {
                         // if idp query param given, pass on directly to idp
                         r.Response.Redirect(
-                            $"/.auth/login/{idp.FirstOrDefault()}?redirectUri={new Uri(r.Request.GetDisplayUrl()).GetLeftPart(UriPartial.Authority) + Constants.UIConstants.DefaultRoutePaths.LoginCallback}");
+                            $"{r.Request.PathBase}/.auth/login/{Uri.EscapeDataString(idp.ToString())}{QueryString.Create("redirectUri", IsLocalPath(redirect) ? redirect : $"{r.Request.PathBase}/")}");
                     }
                     else
                     {
@@ -359,29 +358,25 @@ namespace EAVFramework.Extensions
             //The idp must set the expected claims at least.
             //when signed in, check cookie for the redirect uri
             endpoints.MapGet(Constants.UIConstants.DefaultRoutePaths.LoginCallback,
-                async (HttpContext httpcontext, [FromQuery] string error, [FromQuery] string provider) =>
+                async (HttpContext httpcontext, [FromQuery] string error, [FromQuery] string provider, [FromQuery] string error_message, [FromQuery] string error_subcode) =>
             {
                 //http://docs.identityserver.io/en/latest/topics/signin_external_providers.html
 
                 if (!string.IsNullOrEmpty(error))
                 {
                     metrics?.SigninFailed(provider);
-                    throw new Exception("External authentication error");
+                    RedirectToLoginWithError(httpcontext, provider, error, error_subcode, error_message);
+                    return;
                 }
 
+                // Opening this address without a sign-in in progress, or a second time, gives no external user.
                 var result = await httpcontext.AuthenticateAsync(Constants.ExternalCookieAuthenticationScheme);
-                if (result?.Succeeded != true)
+                var externalUser = result?.Principal;
+                if (result?.Succeeded != true || externalUser == null)
                 {
                     metrics?.SigninFailed(provider);
-                    throw new Exception("External authentication error");
-                }
-
-                // retrieve claims of the external user
-                var externalUser = result.Principal;
-                if (externalUser == null)
-                {
-                    metrics?.SigninFailed(provider);
-                    throw new Exception("External authentication error");
+                    RedirectToLoginWithError(httpcontext, provider, "invalid_request", "sign_in_not_found", "The sign-in was not found. Try again.");
+                    return;
                 }
 
                 var handleId = string.Empty;
@@ -408,9 +403,12 @@ namespace EAVFramework.Extensions
                                   claims.FirstOrDefault(x => x.Type == ClaimTypes.NameIdentifier) ??
                                   claims.FirstOrDefault(x => x.Type == ClaimTypes.Email);
 
-                if (userIdClaim == null)
+                if (string.IsNullOrWhiteSpace(userIdClaim?.Value) || (Guid.TryParse(userIdClaim.Value, out var userId) && userId == Guid.Empty))
                 {
-                    throw new Exception("Unknown userid");
+                    await httpcontext.SignOutAsync(Constants.ExternalCookieAuthenticationScheme);
+                    metrics?.SigninFailed(provider);
+                    RedirectToLoginWithError(httpcontext, provider, "access_denied", "user_not_found", "User not found");
+                    return;
                 }
 
                 var externalUserId = userIdClaim.Value;
@@ -447,7 +445,7 @@ namespace EAVFramework.Extensions
 
                     var baseUrl =
                         $"{new Uri(httpcontext.Request.GetDisplayUrl()).GetLeftPart(UriPartial.Authority)}";
-                    httpcontext.Response.Redirect(baseUrl);
+                    httpcontext.Response.Redirect($"{baseUrl}{httpcontext.Request.PathBase}");
                 }
             }).WithMetadata(new AllowAnonymousAttribute());
 
@@ -517,5 +515,26 @@ namespace EAVFramework.Extensions
 
             return endpoints;
         }
+
+        /// <summary>
+        /// Sends the user back to the login page, which reads provider, error, error_subcode and error_message
+        /// from its address and tells what went wrong.
+        /// </summary>
+        private static void RedirectToLoginWithError(HttpContext httpcontext, string provider, string error, string subCode, string message)
+        {
+            var query = QueryString.Create(new Dictionary<string, string>
+            {
+                ["provider"] = provider,
+                ["error"] = string.IsNullOrEmpty(error) ? "server_error" : error,
+                ["error_subcode"] = subCode,
+                ["error_message"] = message,
+            }.Where(parameter => !string.IsNullOrEmpty(parameter.Value)));
+
+            httpcontext.Response.Redirect($"{httpcontext.Request.PathBase}{Constants.UIConstants.DefaultRoutePaths.Login}{query}");
+        }
+
+        /// <summary>True for an address in this app: a path that no browser reads as another host.</summary>
+        private static bool IsLocalPath(string address) =>
+            address is ['/', ..] && address is not ['/', '/' or '\\', ..] && !address.Any(char.IsControl);
     }
 }
