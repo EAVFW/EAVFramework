@@ -32,6 +32,19 @@ public class SignInErrorTests
             await app.LocationAfterAsync(HttpMethod.Get, "/app/.auth/login/fake"));
     }
 
+    /// <summary>The database takes no sign-in without a user, so storing one would fail before the user gets an answer.</summary>
+    [TestMethod]
+    [DataRow("?email=nobody%40example.test&redirectUri=%2F")]
+    [DataRow("")]
+    public async Task AMailAddressWithoutAUserSendsTheUserToTheLoginPage(string query)
+    {
+        await using var app = await SignInApp.StartAsync(new PasswordlessEasyAuthProvider());
+
+        StringAssert.StartsWith(
+            await app.LocationAfterAsync(HttpMethod.Get, $"/app/.auth/login/passwordless{query}"),
+            "/app/account/login?provider=passwordless&error=access_denied&error_subcode=user_not_found");
+    }
+
     [TestMethod]
     public async Task AProviderThatRefusesTheAnswerSendsTheUserToTheLoginPage()
     {
@@ -125,12 +138,15 @@ public class SignInErrorTests
         public override Task<OnCallBackResult> OnCallback(OnCallbackRequest request) => Task.FromResult(Callback);
     }
 
-    /// <summary>Keeps nothing, so every sign-in is unknown.</summary>
+    /// <summary>Keeps nothing, so every sign-in is unknown. Like the database, it takes no sign-in with a mail for nobody.</summary>
     private sealed class EmptyTicketStore : IEAVFrameworkTicketStore
     {
         public Task<TicketInformation> GetTicketInfoAsync(UnPersistTicketReuqest request) => Task.FromResult<TicketInformation>(null!);
 
-        public Task PersistTicketAsync(PersistTicketRequest request) => Task.CompletedTask;
+        public Task PersistTicketAsync(PersistTicketRequest request) =>
+            request.AuthProvider == "passwordless" && request.IdentityId is null
+                ? throw new InvalidOperationException("A sign-in needs a user.")
+                : Task.CompletedTask;
     }
 
     private sealed class SignInApp(IHost host) : IAsyncDisposable

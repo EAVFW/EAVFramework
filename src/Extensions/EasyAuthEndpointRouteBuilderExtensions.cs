@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Security.Claims;
 using EAVFramework.Authentication;
+using EAVFramework.Authentication.Passwordless;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -178,7 +179,11 @@ namespace EAVFramework.Extensions
                     var handleId = await options.Authentication.GenerateHandleId(httpcontext.RequestServices);
                     var identityId = await options.Authentication.FindIdentity(new UserDiscoveryRequest { Email = email, HttpContext = httpcontext, ServiceProvider = httpcontext.RequestServices });
 
-                    if (auth.UseTicketStore)
+                    // A provider that needs a user it knows refuses the others below, so there is nothing to keep for them.
+                    var isKnownUser = identityId.HasValue && identityId.Value != default;
+                    var isRefused = !isKnownUser && auth is DefaultAuthProvider { NeedsKnownUser: true };
+
+                    if (auth.UseTicketStore && !isRefused)
                     {
                         var ticket = CryptographyHelpers.Encrypt(handleId.ToString("N").Sha512(), handleId.ToString("N").Sha1(),
                             Encoding.UTF8.GetBytes(httpcontext.Request.QueryString.Value?.TrimStart('?')));
@@ -188,7 +193,7 @@ namespace EAVFramework.Extensions
                         {
                             HandleId = handleId,
                             HttpContext = httpcontext,
-                            IdentityId = identityId.HasValue && identityId.Value != default ? identityId : null,
+                            IdentityId = isKnownUser ? identityId : null,
                             Ticket = ticket,
                             RedirectUrl = redirectUri,
                             ServiceProvider = httpcontext.RequestServices,
