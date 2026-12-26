@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 namespace EAVFramework.Extensions.Aspire.Hosting.Tests
 {
     /// <summary>
-    /// Publishes a model to a new database and adds test users to it. Each data source runs all tests.
+    /// Publishes a model to a new database and adds test users, or a new version, to it. Each data source runs all tests.
     /// </summary>
-    public abstract class TestUserDatabaseTests
+    public abstract partial class TestUserDatabaseTests
     {
         private const string AdministratorEmail = "admin@example.test";
         private const string AdministratorRole = "System Administrator";
@@ -93,14 +93,31 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Tests
         }
 
         [TestMethod]
-        public async Task ARoleThatTheAppDoesNotHaveIsNamed()
+        public async Task ARoleThatTheAppDoesNotHaveIsMadeWithoutPermissions()
         {
-            await AddAsync(new TestUser("Dev Example", "dev@example.test", "Developer", ["Sales", AdministratorRole]));
+            TestUser[] users =
+            [
+                new("Dev Example", "dev@example.test", "Developer", ["Sales", AdministratorRole]),
+                new("Sam Example", "sam@example.test", "Seller", ["sales"]),
+            ];
 
-            CollectionAssert.Contains(await ReadAsync(), $"dev@example.test: {AdministratorRole}");
-            var error = _logger.Errors.Single();
-            StringAssert.Contains(error, "dev@example.test did not get the role 'Sales'");
-            StringAssert.Contains(error, $"The app has these roles: '{AdministratorRole}'");
+            await AddAsync(users);
+            await AddAsync(users);
+
+            var lines = await ReadAsync();
+            CollectionAssert.AreEquivalent(new[]
+            {
+                $"{AdministratorEmail}: ", $"dev@example.test: {AdministratorRole}", "dev@example.test: Sales", "sam@example.test: Sales",
+            }, lines);
+            Assert.AreEqual(1L, Convert.ToInt64(await ScalarAsync($"SELECT COUNT(*) FROM {Table("SecurityRoles")} WHERE \"Name\" = 'Sales'")));
+            Assert.AreEqual(0L, Convert.ToInt64(await ScalarAsync($"""
+                SELECT COUNT(*) FROM {Table("SecurityRolePermissions")} p JOIN {Table("SecurityRoles")} r ON r."Id" = p."SecurityRoleId" WHERE r."Name" = 'Sales'
+                """)));
+
+            var warning = _logger.Warnings.Single(message => message.Contains("role"));
+            StringAssert.Contains(warning, "Made the role 'Sales' for the test user dev@example.test");
+            StringAssert.Contains(warning, $"only these roles: '{AdministratorRole}'");
+            StringAssert.Contains(warning, "no permissions");
         }
 
         private Task AddAsync(params TestUser[] users) => _database.AddTestUsersAsync(_modelPath, users, _logger, CancellationToken.None);
@@ -135,7 +152,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Tests
 
         private sealed class MessageLogger : ILogger
         {
-            public List<string> Errors { get; } = [];
+            public List<string> Warnings { get; } = [];
 
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -144,8 +161,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Tests
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
                 Func<TState, Exception?, string> formatter)
             {
-                if (logLevel >= LogLevel.Error)
-                    Errors.Add(formatter(state, exception));
+                if (logLevel >= LogLevel.Warning)
+                    Warnings.Add(formatter(state, exception));
             }
         }
     }

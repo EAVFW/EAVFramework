@@ -13,6 +13,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
 {
     /// <summary>
     /// Adds test users and their roles to a database. It only adds what is missing, so it can run on every start.
+    /// A role that the app does not have is made without permissions.
     /// </summary>
     /// <param name="usersEntity">The collection name of the entity of users.</param>
     /// <param name="owner">The identity that owns the new records.</param>
@@ -73,10 +74,11 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             {
                 if (!roles.TryGetValue(role, out var roleId))
                 {
-                    logger.LogError("The test user {Email} did not get the role '{Role}', because the app has no such role. " +
-                        "The app has these roles: {Roles}. Correct the name in the file with test users, or create the role in the app " +
-                        "and start again", user.Email, role, string.Join(", ", roles.Keys.Order().Select(name => $"'{name}'")));
-                    continue;
+                    roleId = await AddAsync(RolesEntity, new JObject { ["name"] = role }, cancellationToken);
+                    logger.LogWarning("Made the role '{Role}' for the test user {Email}, because the app had only these roles: {Roles}. " +
+                        "The new role has no permissions. Give it permissions in the app, or correct the name in the file with test users",
+                        role, user.Email, string.Join(", ", roles.Keys.Order().Select(name => $"'{name}'")));
+                    roles.Add(role, roleId);
                 }
 
                 if (existing.Contains(roleId))
