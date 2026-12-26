@@ -102,7 +102,7 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
             var schema = _parameterGenerator.GetParameter("DBSchema",false);// "$(DBSchema)";
             var definition = JsonSerializer.Deserialize<ManifestDefinition>(File.ReadAllText(Path.Combine(projectPath, "obj", "manifest.g.json")));
             var model = JToken.Parse(File.ReadAllText(Path.Combine(projectPath, "obj", "manifest.g.json")));
-            var models = Directory.Exists(Path.Combine(projectPath, "manifests")) ? Directory.EnumerateFiles(Path.Combine(projectPath, "manifests"))
+            var models = Directory.Exists(Path.Combine(projectPath, "manifests")) ? Directory.EnumerateFiles(Path.Combine(projectPath, "manifests"), "manifest.*.g.json")
                 .Select(file => JToken.Parse(File.ReadAllText(file)))
                 .OrderByDescending(k => Semver.SemVersion.Parse(k.SelectToken("$.version").ToString(), Semver.SemVersionStyles.Strict), SemVersion.SortOrderComparer)
                 .ToArray() : Array.Empty<JToken>();

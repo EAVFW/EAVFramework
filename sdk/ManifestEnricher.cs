@@ -628,6 +628,13 @@ namespace EAVFW.Extensions.Manifest.SDK
                             contentEncoding = "base64"
                         });
                         return true;
+                    case "date":
+                        type = JToken.FromObject(new
+                        {
+                            type = "string",
+                            format = "date"
+                        });
+                        return true;
                     case "datetime":
                         type = "datetime";
                         return true;
@@ -710,7 +717,7 @@ namespace EAVFW.Extensions.Manifest.SDK
                         });
                         return true;
                     default:
-                        throw new NotImplementedException(inp);
+                        throw new NotImplementedException($"the type '{inp}' has no JSON schema");
                 }
 
 
@@ -753,8 +760,7 @@ namespace EAVFW.Extensions.Manifest.SDK
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Warning: Failed to generate jsonschema for {entity.Name}");
-                    Console.Write(ex);
+                    Console.WriteLine($"Warning: Failed to generate jsonschema for {entity.Name}: {ex.Message}");
                 }
             }
 

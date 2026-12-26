@@ -52,7 +52,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
 
         private JToken[] ReadManifests()
         {
-            var earlier = Directory.Exists(_earlierPath) ? Directory.EnumerateFiles(_earlierPath) : [];
+            var earlier = Directory.Exists(_earlierPath) ? Directory.EnumerateFiles(_earlierPath, "manifest.*.g.json") : [];
 
             return earlier
                 .Select(Read)
