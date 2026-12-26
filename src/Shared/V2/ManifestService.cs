@@ -353,7 +353,7 @@ namespace EAVFramework.Shared.V2
                     tableLogicalName: entity.Value.SelectToken("$.logicalName").ToString(),
                     tableCollectionSchemaName: entity.Value.SelectToken("$.collectionSchemaName").ToString(),
                      entity.Value.SelectToken("$.schema")?.ToString() ?? options.Schema,
-                     entity.Value.SelectToken("$.abstract") != null,
+                     entity.Value.SelectToken("$.abstract")?.ToObject<bool?>() ?? false,
                      entity.Value.SelectToken("$.mappingStrategy")?.ToObject<MappingStrategy>()
                     ).External(entity.Value.SelectToken("$.external")?.ToObject<bool>() ?? false, result);
 

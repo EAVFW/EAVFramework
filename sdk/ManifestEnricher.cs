@@ -353,7 +353,7 @@ namespace EAVFW.Extensions.Manifest.SDK
                     switch (attr.SelectToken("$.type.type")?.ToString()?.ToLower())
                     {
                         case "lookup" when string.IsNullOrEmpty(jsonraw.SelectToken($"$.entities['{attr["type"]["referenceType"]}'].logicalName")?.ToString()):
-                            throw new KeyNotFoundException($"The lookup entity does not exists: '{attr["type"]["referenceType"]}'");
+                            throw new ManifestException($"The attribute '{attributeDefinition.Name}' of the entity '{entitieP.Name}' is a lookup to '{attr["type"]["referenceType"]}', but there is no entity '{attr["type"]["referenceType"]}'.");
                         case "lookup":
 
                             
@@ -372,7 +372,7 @@ namespace EAVFW.Extensions.Manifest.SDK
                                 var principalNameColumn = columns
                                         .FirstOrDefault(a => a.Value.SelectToken("$.isPrimaryField")?.ToObject<bool>() ?? false)
                                         ?.Value.SelectToken("$.logicalName").ToString()
-                                        ?? throw new InvalidOperationException($"Cant find principalNameColumn for lookup {entitieP.Name}.{attributeDefinition.Name}");
+                                        ?? throw new ManifestException($"The attribute '{attributeDefinition.Name}' of the entity '{entitieP.Name}' is a lookup to '{attr["type"]["referenceType"]}', but the entity '{attr["type"]["referenceType"]}' has no primary field. Give one of its attributes \"isPrimaryField\": true.");
                                 
                                 attr["type"]["foreignKey"] = JToken.FromObject(new
                                 {
@@ -705,7 +705,7 @@ namespace EAVFW.Extensions.Manifest.SDK
                             items = new
                             {
                                 type = "integer",
-                                @enum = attrType.SelectToken("$.options").OfType<JProperty>().Select(c => c.Value.ToObject<int>())
+                                @enum = GetOptionValues(attrType)
                             }
                         });
                         return true;
@@ -713,7 +713,7 @@ namespace EAVFW.Extensions.Manifest.SDK
                         type = JToken.FromObject(new
                         {
                             type = "integer",
-                            @enum = attrType.SelectToken("$.options").OfType<JProperty>().Select(c => c.Value.Type == JTokenType.Object ? c.Value.SelectToken("$.value") : c.Value).Select(v => v.ToObject<int>())
+                            @enum = GetOptionValues(attrType)
                         });
                         return true;
                     default:
@@ -722,6 +722,11 @@ namespace EAVFW.Extensions.Manifest.SDK
 
 
             }
+
+            // An option is a number, or an object with the number and the names in other languages.
+            IEnumerable<int> GetOptionValues(JToken choice) => choice.SelectToken("$.options").OfType<JProperty>()
+                .Select(option => option.Value.Type == JTokenType.Object ? option.Value.SelectToken("$.value") : option.Value)
+                .Select(value => value.ToObject<int>());
 
             Directory.CreateDirectory("obj/models");
             foreach (var entity in (jsonraw.SelectToken("$.entities") as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
