@@ -55,6 +55,8 @@ The model resource has two buttons in the dashboard:
 | Generate | Checks the model, and makes the complete manifest. |
 | Begin a new version | Asks first. Then it keeps this version of the model and begins the next. |
 
+Generate is the icon on the line of the model. Both are in the menu with three dots.
+
 They run the command line tool `eavfw` in the folder of the model. The app needs the tool:
 
 ```
