@@ -824,6 +824,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         /// <param name="serverName">The name for the SQL Server resource. Defaults to "sqlserver".</param>
         /// <param name="databaseName">The name for the database resource. Defaults to "sql-db".</param>
         /// <param name="defaultPassword">The default SQL Server password. Defaults to a strong password.</param>
+        /// <param name="upgradeOnStart">Bring a database that has tables up to the version of the model on each start, as with
+        /// PostgreSQL and SQLite. Otherwise only an empty database gets the tables.</param>
         /// <returns>The project resource builder for chaining.</returns>
         public static IResourceBuilder<ProjectResource> WithSqlServerDB(
             this IResourceBuilder<ProjectResource> builder,
@@ -831,7 +833,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             Action<IResourceBuilder<SqlServerServerResource>> configureSqlServer = null,
             string serverName = "sqlserver",
             string databaseName = "sql-db",
-            string defaultPassword = "Your_strong_password123!")
+            string defaultPassword = "Your_strong_password123!",
+            bool upgradeOnStart = false)
         {
             IResourceBuilder<SqlServerDatabaseResource> db;
 
@@ -855,6 +858,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
                 db = sqlServer.AddDatabase(databaseName);
             }
+
+            if (upgradeOnStart)
+                db.WithAnnotation(new UpgradeOnStartAnnotation(), ResourceAnnotationMutationBehavior.Replace);
 
             // Store the database reference so WithEAVModel can discover it
             builder.WithAnnotation(new SqlServerDatabaseAnnotation(db), ResourceAnnotationMutationBehavior.Replace);

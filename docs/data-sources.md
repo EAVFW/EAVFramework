@@ -134,7 +134,8 @@ has a test.
 - **Points** (`point`) work on SQL Server only, and are refused by name elsewhere. The refusal is tested.
 - **The first administrator** is added by the permission script. On SQL Server it is when the group of administrators
   is not there; on the others when the group has no members.
-- **Aspire** migrates SQL Server when the database is empty, and the others on every start.
+- **Aspire** migrates SQL Server when the database is empty, and the others on every start. With
+  `WithSqlServerDB(upgradeOnStart: true)` it does so on SQL Server too.
 
 ## Text in PostgreSQL
 

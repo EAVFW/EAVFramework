@@ -15,7 +15,8 @@ using System.Threading.Tasks;
 namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
 {
     /// <summary>
-    /// Publishes a model to an empty SQL Server database, with the generated scripts.
+    /// Publishes a model to a SQL Server database, with the generated scripts. A database that has tables is only
+    /// changed when the AppHost asks for it.
     /// </summary>
     internal sealed class SqlServerModelDatabase(TargetDatabaseResourceAnnotation target,
         Action<SqlServerDbContextOptionsBuilder> configure) : ModelDatabase(target)
@@ -78,9 +79,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             var migrationCount = await GetMigrationsCountAsync(connectionString, logger);
             logger.LogInformation("Found {MigrationCount} existing migrations in {DatabaseName}", migrationCount, Name);
 
-            if (migrationCount == 0)
+            // The script leaves out the versions that are in the database already.
+            if (migrationCount == 0 || _database.HasAnnotationOfType<UpgradeOnStartAnnotation>())
             {
-                logger.LogInformation("No existing migrations found. Starting migration generation for {DatabaseName}", Name);
+                logger.LogInformation("Bringing {DatabaseName} to the version of the model", Name);
                 await DoMigrationAsync(modelProjectPath, connectionString, logger);
                 logger.LogInformation("Migration completed successfully for {DatabaseName}", Name);
             }
