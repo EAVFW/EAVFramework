@@ -57,6 +57,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Conformance", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.Extensions.Aspire.Hosting.Tests", "test\EAVFramework.Extensions.Aspire.Hosting.Tests\EAVFramework.Extensions.Aspire.Hosting.Tests.csproj", "{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EAVFramework.SourceGenerator.Tests", "test\EAVFramework.SourceGenerator.Tests\EAVFramework.SourceGenerator.Tests.csproj", "{21A7D71E-1D3A-4330-B187-0D51CEF81E9B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -121,6 +123,10 @@ Global
 		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7919F6AC-3C2A-4740-AA7B-E133BB5B6639}.Release|Any CPU.Build.0 = Release|Any CPU
+		{21A7D71E-1D3A-4330-B187-0D51CEF81E9B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{21A7D71E-1D3A-4330-B187-0D51CEF81E9B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{21A7D71E-1D3A-4330-B187-0D51CEF81E9B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{21A7D71E-1D3A-4330-B187-0D51CEF81E9B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
