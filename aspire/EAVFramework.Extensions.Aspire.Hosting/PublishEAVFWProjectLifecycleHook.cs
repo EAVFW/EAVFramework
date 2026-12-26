@@ -1,4 +1,6 @@
+using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Eventing;
 using Aspire.Hosting.Lifecycle;
 using EAVFramework.Extensions.Aspire.Hosting.Publishing;
 using Microsoft.Extensions.Logging;
@@ -245,7 +247,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         }
     }
 
-    public class BuildEAVFWAppsLifecycleHook : IDistributedApplicationLifecycleHook
+    public class BuildEAVFWAppsLifecycleHook : IDistributedApplicationEventingSubscriber
     {
         private readonly ResourceLoggerService _resourceLoggerService;
         private readonly ResourceNotificationService _resourceNotificationService;
@@ -325,6 +327,13 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             var result = await processTask;
             await disposable.DisposeAsync();
             return result;
+        }
+
+        public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext,
+            CancellationToken cancellationToken)
+        {
+            eventing.Subscribe<BeforeStartEvent>((@event, token) => BeforeStartAsync(@event.Model, token));
+            return Task.CompletedTask;
         }
 
         public async Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken = default)
@@ -604,7 +613,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
     /// </summary>
 
 
-    public class PublishEAVFWProjectLifecycleHook : IDistributedApplicationLifecycleHook
+    public class PublishEAVFWProjectLifecycleHook : IDistributedApplicationEventingSubscriber
 
     {
         private readonly ResourceLoggerService _resourceLoggerService;
@@ -617,6 +626,13 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             _resourceLoggerService = resourceLoggerService ?? throw new ArgumentNullException(nameof(resourceLoggerService));
             _aspirelogger = aspirelogger;
             _resourceNotificationService = resourceNotificationService ?? throw new ArgumentNullException(nameof(resourceNotificationService));
+        }
+
+        public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext,
+            CancellationToken cancellationToken)
+        {
+            eventing.Subscribe<BeforeStartEvent>((@event, token) => BeforeStartAsync(@event.Model, token));
+            return Task.CompletedTask;
         }
 
         public Task BeforeStartAsync(DistributedApplicationModel application, CancellationToken cancellationToken = default)
@@ -847,11 +863,6 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                 _aspirelogger.LogInformation("PublishEAVFWProjectLifecycleHook: Completed processing all EAVFWModelProjectResource resources");
 
             }, cancellationToken);
-            return Task.CompletedTask;
-        }
-
-        public Task AfterResourcesCreatedAsync(DistributedApplicationModel application, CancellationToken cancellationToken)
-        {
             return Task.CompletedTask;
         }
     }

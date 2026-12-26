@@ -85,7 +85,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Database
         {
 
 
+#pragma warning disable CS0618 // The hook still runs in Aspire 17. Moving it needs a test on Azure.
             builder.ApplicationBuilder.Services.TryAddLifecycleHook((sp) => new test(target.Resource.Parent));
+#pragma warning restore CS0618
 
             builder.WithCommand("BACKUP", "Backup Database", async (context) =>
             {
@@ -160,7 +162,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Database
                 displayName: displayName,
                 executeCommand: async context =>
                 {
-                    var interactionService = context.ServiceProvider
+                    var interactionService = context.Services
                         .GetRequiredService<IInteractionService>();
 
                     // Auto-detect BACPAC files in data directory
@@ -284,12 +286,14 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Database
                         return Failure($"Error: {ex.Message}");
                     }
                 },
-                updateState: context =>
-                    context.ResourceSnapshot.State?.Text == "Running"
+                commandOptions: new CommandOptions
+                {
+                    UpdateState = context => context.ResourceSnapshot.State?.Text == "Running"
                         ? ResourceCommandState.Enabled
                         : ResourceCommandState.Disabled,
-                iconName: iconName,
-                isHighlighted: true
+                    IconName = iconName,
+                    IsHighlighted = true,
+                }
             );
 
             return builder;
@@ -298,7 +302,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Database
 
     }
 
+#pragma warning disable CS0618
     public class test : IDistributedApplicationLifecycleHook
+#pragma warning restore CS0618
     {
         private AzureStorageResource _parent;
 

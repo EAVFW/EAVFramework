@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+        <TargetFramework>net10.0</TargetFramework>
         <LangVersion>12</LangVersion>
 
         <Title>EAVFramework.Extensions.Aspire.Hosting</Title>
@@ -19,18 +19,18 @@
 
     <ItemGroup>
 
-        <PackageReference Include="Aspire.Hosting.Azure.Storage" Version="13.1.0" />
+        <PackageReference Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
 
-        <PackageReference Include="Aspire.Hosting.JavaScript" Version="13.1.0" />
+        <PackageReference Include="Aspire.Hosting.JavaScript" Version="17.0.2" />
 
-        <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.1.0" />
+        <PackageReference Include="Aspire.Hosting.SqlServer" Version="17.0.2" />
 
         <PackageReference Include="Azure.Security.KeyVault.Certificates" Version="4.8.0" />
 
         <PackageReference Include="Microsoft.AspNetCore.OData" Version="9.4.1" />
        
-        <PackageReference Include="Aspire.Hosting.Azure.KeyVault" Version="13.1.0" />
-        <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
+        <PackageReference Include="Aspire.Hosting.Azure.KeyVault" Version="17.0.2" />
+        <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
         <PackageReference Include="Microsoft.SqlServer.DacFx" Version="170.2.70" />
     </ItemGroup>
 

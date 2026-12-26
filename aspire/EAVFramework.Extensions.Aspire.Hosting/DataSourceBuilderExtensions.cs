@@ -35,7 +35,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             string administratorEmail, Guid initialAdministratorUserId, string username,
             string schema = "dbo", string systemUsersTableName = "SystemUsers")
         {
-            builder.ApplicationBuilder.Services.TryAddLifecycleHook<PublishEAVFWProjectLifecycleHook>();
+            builder.ApplicationBuilder.Services.TryAddEventingSubscriber<PublishEAVFWProjectLifecycleHook>();
 
             return builder.WithAnnotation(new TargetDatabaseResourceAnnotation(target.Resource, dataSource)
             {

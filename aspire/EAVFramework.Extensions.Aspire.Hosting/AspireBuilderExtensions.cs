@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Azure;
+using Aspire.Hosting.Eventing;
 using Aspire.Hosting.Lifecycle;
 using Azure.Core;
 using Azure.Identity;
@@ -83,12 +84,15 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         public static IResourceBuilder<CertificateResource> PublishTo(this IResourceBuilder<CertificateResource> builder, IResourceBuilder<AzureKeyVaultResource> target)
         {
 
+#pragma warning disable CS0618 // The hook still runs in Aspire 17. Moving it needs a test on Azure.
             builder.ApplicationBuilder.Services.TryAddLifecycleHook(PublishToKeyVaultHook.Factory);
+#pragma warning restore CS0618
             builder.WithAnnotation(new TargetKeyVaultResourceAnnotation(target.Resource), ResourceAnnotationMutationBehavior.Replace);
             return builder;
 
         }
 
+#pragma warning disable CS0618
         /// <summary>
         /// Writes the message to the specified resource's logs.
         /// </summary>
@@ -96,6 +100,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             DistributedApplicationExecutionContext executionContext,
             ResourceNotificationService resourceNotificationService,
             ResourceLoggerService loggerService) : IDistributedApplicationLifecycleHook, IAsyncDisposable
+#pragma warning restore CS0618
         {
 
             private readonly CancellationTokenSource _cts = new();
@@ -295,7 +300,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         public static IResourceBuilder<ProjectResource> WithHostname(this IResourceBuilder<ProjectResource> builder, string host)
         {
 
-            builder.ApplicationBuilder.Services.AddLifecycleHook((sp) => new EndpointUpdaterHook(
+            builder.ApplicationBuilder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>((sp) => new EndpointUpdaterHook(
               sp.GetRequiredService<ResourceNotificationService>(),
                  sp.GetRequiredService<ResourceLoggerService>(),
                  builder.Resource, host));
@@ -305,10 +310,16 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         private sealed class EndpointUpdaterHook(
            ResourceNotificationService resourceNotificationService,
            ResourceLoggerService loggerService,
-           ProjectResource project, string host) : IDistributedApplicationLifecycleHook
+           ProjectResource project, string host) : IDistributedApplicationEventingSubscriber
         {
+            public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext,
+                CancellationToken cancellationToken)
+            {
+                eventing.Subscribe<AfterResourcesCreatedEvent>((@event, token) => AfterResourcesCreatedAsync(@event.Model, token));
+                return Task.CompletedTask;
+            }
 
-            public Task AfterResourcesCreatedAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
+            private Task AfterResourcesCreatedAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
             {
                 var _ = Task.Run(async () =>
                 {
@@ -360,25 +371,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                 ]
             };
 
-            //try
-            //{
-            //    state = state with { Properties = [.. state.Properties, new("Value", resource.Value)] };
-            //}
-            //catch (DistributedApplicationException ex)
-            //{
-            //    state = state with
-            //    {
-            //        State = new ResourceStateSnapshot("Configuration missing", KnownResourceStateStyles.Error),
-            //        Properties = [.. state.Properties, new("Value", ex.Message)]
-            //    };
-
-            //    builder.Services.AddLifecycleHook((sp) => new WriteParameterLogsHook(
-            //        sp.GetRequiredService<ResourceLoggerService>(),
-            //        subject,
-            //        ex.Message));
-            //}
-
-            builder.Services.AddLifecycleHook((sp) => new CreateCertificateHook(
+            builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>((sp) => new CreateCertificateHook(
                 sp.GetRequiredService<ResourceNotificationService>(),
                    sp.GetRequiredService<ResourceLoggerService>(),
                    resource));
@@ -389,28 +382,21 @@ namespace EAVFramework.Extensions.Aspire.Hosting
         }
 
         /// <summary>
-        /// Writes the message to the specified resource's logs.
-        /// </summary>
-        private sealed class WriteParameterLogsHook(ResourceLoggerService loggerService, string resourceName, string message) : IDistributedApplicationLifecycleHook
-        {
-            public Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
-            {
-                loggerService.GetLogger(resourceName).LogError(message);
-
-                return Task.CompletedTask;
-            }
-        }
-
-        /// <summary>
-        /// Writes the message to the specified resource's logs.
+        /// Creates the certificate before the resources that use its value start.
         /// </summary>
         private sealed class CreateCertificateHook(
             ResourceNotificationService resourceNotificationService,
             ResourceLoggerService loggerService,
-            CertificateResource certificateResource) : IDistributedApplicationLifecycleHook
+            CertificateResource certificateResource) : IDistributedApplicationEventingSubscriber
         {
+            public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext,
+                CancellationToken cancellationToken)
+            {
+                eventing.Subscribe<BeforeStartEvent>((@event, token) => BeforeStartAsync(@event.Model, token));
+                return Task.CompletedTask;
+            }
 
-            public async Task AfterEndpointsAllocatedAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
+            private async Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
             {
 
                 using var algorithm = RSA.Create(keySizeInBits: 2048);
@@ -497,9 +483,11 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             string name, string npmBuildCommand, string launchProfile)
              where TProject : IProjectMetadata, new()
         {
-            builder.Services.TryAddLifecycleHook<BuildEAVFWAppsLifecycleHook>();
-            builder.Services.TryAddLifecycleHook<EAVFWStartupNotificationHook>();
+            builder.Services.TryAddEventingSubscriber<BuildEAVFWAppsLifecycleHook>();
+            builder.Services.TryAddEventingSubscriber<EAVFWStartupNotificationHook>();
+#pragma warning disable CS0618 // The new AddDotnetProject returns another type, which would break the apps that use this method.
             var project = builder.AddProject<TProject>(name, launchProfile)
+#pragma warning restore CS0618
                   .WithUrlForEndpoint("https", u => u.DisplayText = "EAV Dev Portal");
 
             var workingDirectory = PathNormalizer.NormalizePathForCurrentPlatform(Path.Combine(builder.AppHostDirectory, "../.."));
@@ -651,7 +639,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             string administratorEmail, Guid initialAdministratorUserId, string Username, string schema = "dbo", string systemUsersTableName = "SystemUsers"
             )
         {
-            builder.ApplicationBuilder.Services.TryAddLifecycleHook<PublishEAVFWProjectLifecycleHook>();
+            builder.ApplicationBuilder.Services.TryAddEventingSubscriber<PublishEAVFWProjectLifecycleHook>();
             builder.WithAnnotation(new TargetDatabaseResourceAnnotation(target.Resource.Name, target.Resource)
             {
                 InitialEmail = administratorEmail, InitialIdentity = initialAdministratorUserId, SystemUsersTableName = systemUsersTableName, Schema = schema, InitialUsername = Username, UserPrincipalName = Username.Replace(" ", "")
@@ -671,7 +659,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             where TIdentity : DynamicEntity, IIdentity
             where TSignin : DynamicEntity, ISigninRecord, new()
         {
-            builder.ApplicationBuilder.Services.TryAddLifecycleHook<PublishEAVFWProjectLifecycleHook>();
+            builder.ApplicationBuilder.Services.TryAddEventingSubscriber<PublishEAVFWProjectLifecycleHook>();
             builder.WithAnnotation<CreateSigninTokenAnnotation>(new CreateSigninTokenAnnotation<TContext, TIdentity, TSignin>(builder.Resource)
             {
                 ServiceCollectionExtender = services,
@@ -1000,14 +988,21 @@ namespace EAVFramework.Extensions.Aspire.Hosting
     }
 
     /// <summary>
-    /// Lifecycle hook that shows a startup notification in the Aspire dashboard
+    /// Shows a startup notification in the Aspire dashboard
     /// informing users that first-time startup may take several minutes.
     /// </summary>
     internal sealed class EAVFWStartupNotificationHook(
         IServiceProvider serviceProvider,
-        ILogger<EAVFWStartupNotificationHook> logger) : IDistributedApplicationLifecycleHook
+        ILogger<EAVFWStartupNotificationHook> logger) : IDistributedApplicationEventingSubscriber
     {
-        public Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
+        public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext,
+            CancellationToken cancellationToken)
+        {
+            eventing.Subscribe<BeforeStartEvent>((@event, token) => BeforeStartAsync(@event.Model, token));
+            return Task.CompletedTask;
+        }
+
+        private Task BeforeStartAsync(DistributedApplicationModel appModel, CancellationToken cancellationToken)
         {
             // Fire-and-forget: notification is informational and must never block startup.
             // PromptNotificationAsync can hang if the interaction service is not fully connected.

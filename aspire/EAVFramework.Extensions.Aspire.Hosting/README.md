@@ -1,32 +1,15 @@
 # EAVFramework.Extensions.Aspire.Hosting
 
-
+Runs an app made with EAVFramework in [Aspire](https://aspire.dev). It needs Aspire 17, so the AppHost must use .NET 10.
 
 ```
-using Aspire.Hosting;
-using EAVFramework.Extensions.Aspire.Hosting;
-
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sqlserver = builder.AddSqlServer("MCAspireSQL");
-
-var db = sqlserver.AddDatabase("MC");
-
-var eavmodel = builder.AddEAVFWModel<Projects.MC_Models>("mc-model")
-    .WithNetTopologySuite()
-    .PublishTo(db);
-
-var management = builder.AddProject<Projects.MC_Portal>("mc-admin");
-
-management
-    .WithEnvironment("EAVFW_JOBSERVER_DISABLED","true")
-    .WithEnvironment("SubscriberQueue__Disabled","true")
-    .WithReference(db, "ApplicationDB")
-    .WaitForCompletion(eavmodel);
-
+builder.AddEAVFWApp<Projects.MyApp_Portal>("myapp-portal", "build-app", "http")
+    .WithSqlServerDB()
+    .WithEAVModel<Projects.MyApp_Models, DynamicContext, Identity, Signin>("myapp-model", email, userId, userName);
 
 builder.Build().Run();
-
 ```
 
 
