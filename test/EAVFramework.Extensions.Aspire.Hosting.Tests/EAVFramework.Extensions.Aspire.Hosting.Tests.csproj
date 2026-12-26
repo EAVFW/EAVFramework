@@ -15,6 +15,11 @@
 
   <ItemGroup>
     <ProjectReference Include="../../aspire/EAVFramework.Extensions.Aspire.Hosting.PostgreSql/EAVFramework.Extensions.Aspire.Hosting.PostgreSql.csproj" />
+    <ProjectReference Include="../../aspire/EAVFramework.Extensions.Aspire.Hosting.Sqlite/EAVFramework.Extensions.Aspire.Hosting.Sqlite.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Manifests/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

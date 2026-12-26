@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,7 +17,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
     /// Publishes a model through its <see cref="IEAVDataSource"/>. Runs on every start: an unchanged
     /// model changes nothing, a new version of it upgrades the database.
     /// </summary>
-    internal sealed class DataSourceModelDatabase(TargetDatabaseResourceAnnotation target) : ModelDatabase
+    internal sealed class DataSourceModelDatabase(TargetDatabaseResourceAnnotation target) : ModelDatabase(target)
     {
         private readonly IEAVDataSource _dataSource = target.DataSource;
 
@@ -26,6 +25,9 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
 
         public override void Configure(DbContextOptionsBuilder options, string connectionString) =>
             _dataSource.Configure(options, connectionString, target.Schema);
+
+        protected override void ConfigureForManifest(DbContextOptionsBuilder options, string connectionString) =>
+            Configure(options, connectionString);
 
         public override async Task CreateAsync(string modelPath, ILogger logger, CancellationToken cancellationToken)
         {
@@ -70,15 +72,6 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
                 ["UserPrincipalName"] = Escape(target.UserPrincipalName),
             });
         }
-
-        private async Task<DynamicContext> OpenAsync(string modelPath, CancellationToken cancellationToken) =>
-            Manifests(modelPath).Create(_dataSource, await GetConnectionStringAsync(cancellationToken), target.Schema);
-
-        private async Task<string> GetConnectionStringAsync(CancellationToken cancellationToken) =>
-            await target.Database.ConnectionStringExpression.GetValueAsync(cancellationToken)
-                ?? throw new InvalidOperationException($"The database '{Name}' has no connection string yet.");
-
-        private static ManifestContextFactory Manifests(string modelPath) => new(Path.GetDirectoryName(modelPath)!);
 
         private static string Escape(string? text) => (text ?? "").Replace("'", "''");
     }

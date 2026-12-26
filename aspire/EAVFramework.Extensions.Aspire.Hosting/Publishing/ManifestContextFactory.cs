@@ -1,6 +1,5 @@
 #nullable enable
 
-using EAVFramework.DataSources;
 using EAVFramework.Shared;
 using EAVFW.Extensions.Manifest.SDK;
 using Microsoft.EntityFrameworkCore;
@@ -29,10 +28,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             JsonSerializer.Deserialize<ManifestDefinition>(File.ReadAllText(_manifestPath))
                 ?? throw new InvalidOperationException($"'{_manifestPath}' is empty.");
 
-        public DynamicContext Create(IEAVDataSource dataSource, string connectionString, string schema)
+        public DynamicContext Create(Action<DbContextOptionsBuilder> configure, string schema)
         {
             var options = new DbContextOptionsBuilder<DynamicContext>();
-            dataSource.Configure(options, connectionString, schema);
+            configure(options);
 
             var manager = new MigrationManager(NullLogger<MigrationManager>.Instance, Options.Create(new MigrationManagerOptions
             {

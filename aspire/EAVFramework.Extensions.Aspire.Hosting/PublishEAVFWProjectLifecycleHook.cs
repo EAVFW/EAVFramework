@@ -761,6 +761,21 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                 }
                             }
 
+                            var testUsers = TestUsersAnnotation.Find(application, modelResource);
+                            if (testUsers.Count > 0 && migrationannotation.Success)
+                            {
+                                try
+                                {
+                                    await database.AddTestUsersAsync(modelProjectPath, testUsers, logger, cancellationToken);
+                                }
+                                catch (Exception ex)
+                                {
+                                    // The app also works without them.
+                                    logger.LogError(ex, "The test users could not be added to {DatabaseName}: {Message}",
+                                        database.Name, ex.InnerException?.Message ?? ex.Message);
+                                }
+                            }
+
                             if (tokenannotation != null)
                             {
                                 try

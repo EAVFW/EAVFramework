@@ -1,4 +1,5 @@
 using Aspire.Hosting.ApplicationModel;
+using EAVFramework.DataSources.SqlServer;
 using EAVFW.Extensions.Manifest.SDK;
 using EAVFW.Extensions.Manifest.SDK.Migrations;
 using Microsoft.Data.SqlClient;
@@ -17,8 +18,11 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
     /// Publishes a model to an empty SQL Server database, with the generated scripts.
     /// </summary>
     internal sealed class SqlServerModelDatabase(TargetDatabaseResourceAnnotation target,
-        Action<SqlServerDbContextOptionsBuilder> configure) : ModelDatabase
+        Action<SqlServerDbContextOptionsBuilder> configure) : ModelDatabase(target)
     {
+        /// <summary>In seconds. A new server on a busy machine needs more than the 30 of the driver.</summary>
+        private const int CommandTimeout = 300;
+
         private readonly SqlServerDatabaseResource _database = target.TargetDatabaseResource;
 
         public override string Name => _database.DatabaseName;
@@ -27,6 +31,13 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             options.UseSqlServer(connectionString, x =>
             {
                 x.MigrationsHistoryTable("__MigrationsHistory", target.Schema).EnableRetryOnFailure();
+                configure?.Invoke(x);
+            });
+
+        protected override void ConfigureForManifest(DbContextOptionsBuilder options, string connectionString) =>
+            options.UseEAVSqlServer(connectionString, target.Schema, x =>
+            {
+                x.UseNetTopologySuite().EnableRetryOnFailure();
                 configure?.Invoke(x);
             });
 
@@ -45,6 +56,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             logger.LogInformation("Connection opened successfully");
 
             SqlCommand cmd = conn.CreateCommand();
+            cmd.CommandTimeout = CommandTimeout;
             cmd.CommandText = $"""
                IF NOT EXISTS(SELECT * FROM sys.databases WHERE name = '{Name}')
                BEGIN
@@ -130,6 +142,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
                     {
                         batchIndex++;
                         using var cmd = conn.CreateCommand();
+                        cmd.CommandTimeout = CommandTimeout;
 
                         cmd.CommandText = sql.Trim();
 
