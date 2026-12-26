@@ -664,8 +664,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting
 
                 foreach (var modelResource in application.Resources.OfType<EAVFWModelProjectResource>())
                 {
-                    int retryCount = 10;
+                    // About a quarter of an hour, for a first start that also downloads the image of the database.
+                    int retryCount = 65;
                     int delay = 1000; // Initial delay in milliseconds
+                    const int longestDelay = 15000; // So the app starts soon after its database
 
                     for (int i = 0; i < retryCount; i++)
                     {
@@ -883,7 +885,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting
                                     i + 1, retryCount, modelResource.Name, delay, ex.GetType().Name, ex.Message);
 
                                 await Task.Delay(delay);
-                                delay *= 2; // Exponential backoff
+                                delay = Math.Min(delay * 2, longestDelay);
 
                                 logger.LogInformation("Retrying {ResourceName} (Attempt {NextAttempt}/{MaxAttempts}) with {NewDelay}ms delay",
                                     modelResource.Name, i + 2, retryCount, delay);
