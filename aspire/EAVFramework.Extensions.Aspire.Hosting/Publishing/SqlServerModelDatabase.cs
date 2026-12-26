@@ -83,7 +83,7 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             if (migrationCount == 0 || _database.HasAnnotationOfType<UpgradeOnStartAnnotation>())
             {
                 logger.LogInformation("Bringing {DatabaseName} to the version of the model", Name);
-                await DoMigrationAsync(modelProjectPath, connectionString, logger);
+                await DoMigrationAsync(modelProjectPath, connectionString, logger, cancellationToken);
                 logger.LogInformation("Migration completed successfully for {DatabaseName}", Name);
             }
             else
@@ -92,8 +92,13 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
             }
         }
 
-        private async Task DoMigrationAsync(string modelProjectPath, string connectionString, ILogger logger)
+        private async Task DoMigrationAsync(string modelProjectPath, string connectionString, ILogger logger, CancellationToken cancellationToken)
         {
+            var manifest = AppliedManifest.Read(modelProjectPath);
+            bool isNewVersion;
+            await using (var context = await OpenAsync(modelProjectPath, cancellationToken))
+                isNewVersion = !await HasVersionOfModelAsync(context, cancellationToken);
+
             logger.LogInformation("Starting DoMigrationAsync for database {DatabaseName}, Model path: {ModelPath}", Name, modelProjectPath);
 
             var variablegenerator = new SQLClientParameterGenerator();
@@ -162,6 +167,10 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
                             logger.LogDebug("Skipping empty SQL batch {BatchIndex}", batchIndex);
                         }
                     }
+
+                    // Before the permissions, because a second try would find the version in the database.
+                    if (fileIndex == 1 && isNewVersion)
+                        manifest.Keep(logger);
                 }
             }
         }

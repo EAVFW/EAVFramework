@@ -96,6 +96,8 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Tests
     [TestClass]
     public class SqlServerTestUserTests() : ServerTestUserTests("SQLSERVER")
     {
+        private SqlServerDatabaseResource _database = null!;
+
         private protected override TargetDatabaseResourceAnnotation CreateTarget(string folder)
         {
             var server = new SqlConnectionStringBuilder(Server);
@@ -105,8 +107,22 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Tests
             var endpoint = sqlServer.Resource.Annotations.OfType<EndpointAnnotation>().Single(e => e.Protocol == ProtocolType.Tcp);
             endpoint.AllocatedEndpoint = new AllocatedEndpoint(endpoint, address[0], int.Parse(address[1]));
 
-            var database = sqlServer.AddDatabase("sql-db", DatabaseName).Resource;
-            return new TargetDatabaseResourceAnnotation(database.Name, database);
+            _database = sqlServer.AddDatabase("sql-db", DatabaseName).Resource;
+            _database.Annotations.Add(new UpgradeOnStartAnnotation());
+            return new TargetDatabaseResourceAnnotation(_database.Name, _database);
+        }
+
+        [TestMethod]
+        public async Task ANewVersionIsSkippedUntilTheAppHostAsksForIt()
+        {
+            var applied = ReadApplied();
+            _database.Annotations.Clear();
+            BeginVersion("1.0.1", AddNickname);
+
+            await MigrateAsync();
+
+            Assert.IsFalse(await HasNicknameAsync());
+            Assert.AreEqual(applied, ReadApplied());
         }
 
         protected override DbConnection Connect() =>

@@ -2,10 +2,14 @@
 
 using EAVFramework.DataSources;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -43,6 +47,20 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
         {
             var connectionString = await GetConnectionStringAsync(cancellationToken);
             return Manifests(modelPath).Create(options => ConfigureForManifest(options, connectionString), target.Schema);
+        }
+
+        /// <summary>
+        /// Whether the history of the database has the version of the model. A version that is there is not run again, also
+        /// when the model has other tables since.
+        /// </summary>
+        protected static async Task<bool> HasVersionOfModelAsync(DbContext context, CancellationToken cancellationToken)
+        {
+            var version = context.GetService<IMigrationsAssembly>().Migrations.MaxBy(migration => migration.Key, StringComparer.Ordinal);
+            // The history has the id of a migration, like dbo_1_0_0. The key of the migration has a number in front.
+            var id = version.Value.GetCustomAttribute<MigrationAttribute>()?.Id;
+
+            return (await context.Database.GetAppliedMigrationsAsync(cancellationToken))
+                .Any(applied => applied.Equals(version.Key, StringComparison.OrdinalIgnoreCase) || applied.Equals(id, StringComparison.OrdinalIgnoreCase));
         }
 
         protected async Task<string> GetConnectionStringAsync(CancellationToken cancellationToken) =>

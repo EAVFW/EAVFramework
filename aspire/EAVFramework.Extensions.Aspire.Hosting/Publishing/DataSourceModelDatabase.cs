@@ -50,7 +50,13 @@ namespace EAVFramework.Extensions.Aspire.Hosting.Publishing
         public override async Task MigrateAsync(string modelPath, ILogger logger, CancellationToken cancellationToken)
         {
             await using var context = await OpenAsync(modelPath, cancellationToken);
+            var manifest = AppliedManifest.Read(modelPath);
+            var isNewVersion = !await HasVersionOfModelAsync(context, cancellationToken);
             await _dataSource.Schema.MigrateAsync(context, logger, cancellationToken);
+
+            // Before the rest, because a second try would find the version in the database.
+            if (isNewVersion)
+                manifest.Keep(logger);
 
             var script = await CreateAdministratorScriptAsync(modelPath);
             await MigrationScriptRunner.RunAsync(context, _dataSource.Schema.SplitScript(script), logger, cancellationToken);
