@@ -2,7 +2,11 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using EAVFramework.DataSources.PostgreSql;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.UserSecrets;
 using System;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace EAVFramework.Extensions.Aspire.Hosting
 {
@@ -41,12 +45,22 @@ namespace EAVFramework.Extensions.Aspire.Hosting
             var server = app.ApplicationBuilder
                 .AddPostgres(serverName)
                 .WithImageTag(ImageTag)
-                .WithVolume($"{app.Resource.Name}-postgres-data", DataPath)
+                .WithVolume(VolumeName(app), DataPath)
                 .WithLifetime(ContainerLifetime.Persistent);
 
             configure?.Invoke(server);
 
             return server;
+        }
+
+        // The password is in the user secrets of the AppHost. A volume of another app with the same name has another
+        // password, and the app would wait for ever, so the id of the secrets is a part of the name.
+        private static string VolumeName(IResourceBuilder<ProjectResource> app)
+        {
+            var secrets = app.ApplicationBuilder.AppHostAssembly?.GetCustomAttribute<UserSecretsIdAttribute>()?.UserSecretsId;
+            var id = secrets == null ? "" : "-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secrets)))[..10].ToLowerInvariant();
+
+            return $"{app.Resource.Name}{id}-postgres-data";
         }
 
         // The volume keeps the password it was created with. Aspire stores the generated password in the
