@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json.Linq;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -76,6 +77,27 @@ namespace EAVFramework.UnitTest.ManifestTests
 
             Assert.AreEqual(expected, type.IsAbstract);
         }
+
+        /// <summary>
+        /// The complete manifest decides the tables, the API and the UI of an app, so an app that is updated must get
+        /// the same one. The files *.g.json were made with version 5.1.0 of the SDK, before the data sources.
+        /// </summary>
+        [DataTestMethod]
+        [DataRow("ManifestTests/Specs/Complete/every-type.json", "every-type")]
+        [DataRow("ManifestTests/Specs/manifest.cdm.json", "cdm")]
+        [DataRow("ManifestTests/Specs/manifest.oidc.json", "oidc")]
+        [DataRow("Specs/manifest.payments.json", "payments")]
+        public async Task TheCompleteManifestIsTheSameAsInVersion510(string file, string expected)
+        {
+            var manifest = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file)));
+
+            await EnrichAsync(manifest);
+
+            Assert.AreEqual(Lines(ManifestContext.ReadSpec($"Complete/{expected}.g.json")),
+                Lines(File.ReadAllText(Path.Combine("obj", "manifest.g.json"))));
+        }
+
+        private static string Lines(string text) => text.Replace("\r\n", "\n").TrimEnd();
 
         private static JObject Lookup(string entity) =>
             new() { ["type"] = new JObject { ["type"] = "lookup", ["referenceType"] = entity } };

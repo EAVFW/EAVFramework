@@ -1,0 +1,1745 @@
+{
+  "version": "1.0.0",
+  "variables": {
+    "options": {
+      "insertMergeLayoutVariable": "layouts"
+    },
+    "layouts": {
+      "TAB_General": {
+        "title": "General",
+        "columns": {
+          "COLUMN_First": {
+            "sections": {
+              "SECTION_General": {}
+            }
+          }
+        }
+      }
+    },
+    "place": {
+      "tab": "TAB_General",
+      "column": "COLUMN_First",
+      "section": "SECTION_General"
+    },
+    "audit": {
+      "Modified On": {
+        "locale": {
+          "1030": {
+            "displayName": "Ændret"
+          }
+        },
+        "type": {
+          "type": "DateTime",
+          "required": true
+        }
+      },
+      "Row Version": {
+        "type": {
+          "type": "binary",
+          "required": true
+        },
+        "isRowVersion": true
+      }
+    }
+  },
+  "controls": {
+    "Boolean": {
+      "type": "ToggleControl"
+    }
+  },
+  "entities": {
+    "Party": {
+      "pluralName": "Parties",
+      "abstract": true,
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        },
+        "Modified On": {
+          "locale": {
+            "1030": {
+              "displayName": "Ændret"
+            },
+            "1033": {
+              "displayName": "Modified On"
+            }
+          },
+          "type": {
+            "type": "DateTime",
+            "required": true
+          },
+          "displayName": "Modified On",
+          "schemaName": "ModifiedOn",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "modifiedon"
+        },
+        "Row Version": {
+          "type": {
+            "type": "binary",
+            "required": true
+          },
+          "isRowVersion": true,
+          "displayName": "Row Version",
+          "schemaName": "RowVersion",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "rowversion",
+          "locale": {
+            "1033": {
+              "displayName": "Row Version"
+            }
+          }
+        }
+      },
+      "displayName": "Party",
+      "schemaName": "Party",
+      "logicalName": "party",
+      "collectionSchemaName": "Parties",
+      "locale": {
+        "1033": {
+          "displayName": "Party",
+          "pluralName": "Parties"
+        }
+      }
+    },
+    "Company": {
+      "pluralName": "Companies",
+      "TPT": "Party",
+      "sitemap": {
+        "app": "CRM",
+        "area": "Sales",
+        "group": "Customers",
+        "title": "Companies"
+      },
+      "locale": {
+        "1030": {
+          "displayName": "Firma",
+          "pluralName": "Firmaer"
+        },
+        "1033": {
+          "displayName": "Company",
+          "pluralName": "Companies"
+        }
+      },
+      "keys": {
+        "IX_Number": [
+          "Company Number"
+        ]
+      },
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Company Number": {
+          "type": {
+            "type": "Text",
+            "maxLength": 20,
+            "required": true
+          },
+          "displayName": "Company Number",
+          "schemaName": "CompanyNumber",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "companynumber",
+          "locale": {
+            "1033": {
+              "displayName": "Company Number"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        },
+        "Modified On": {
+          "locale": {
+            "1030": {
+              "displayName": "Ændret"
+            },
+            "1033": {
+              "displayName": "Modified On"
+            }
+          },
+          "type": {
+            "type": "DateTime",
+            "required": true
+          },
+          "displayName": "Modified On",
+          "schemaName": "ModifiedOn",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "modifiedon"
+        },
+        "Row Version": {
+          "type": {
+            "type": "binary",
+            "required": true
+          },
+          "isRowVersion": true,
+          "displayName": "Row Version",
+          "schemaName": "RowVersion",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "rowversion",
+          "locale": {
+            "1033": {
+              "displayName": "Row Version"
+            }
+          }
+        }
+      },
+      "displayName": "Company",
+      "schemaName": "Company",
+      "logicalName": "company",
+      "collectionSchemaName": "Companies"
+    },
+    "Deal": {
+      "pluralName": "Deals",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "type": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company",
+            "cascade": {
+              "delete": "restrict"
+            },
+            "foreignKey": {
+              "principalTable": "company",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "company"
+            }
+          },
+          "displayName": "Company",
+          "schemaName": "CompanyId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "companyid",
+          "locale": {
+            "1033": {
+              "displayName": "Company"
+            }
+          }
+        },
+        "Parent Deal": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Deal",
+            "foreignKey": {
+              "principalTable": "deal",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "parentdeal"
+            }
+          },
+          "displayName": "Parent Deal",
+          "schemaName": "ParentDealId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "parentdealid",
+          "locale": {
+            "1033": {
+              "displayName": "Parent Deal"
+            }
+          }
+        },
+        "Stage": {
+          "type": {
+            "type": "Choice",
+            "name": "Deal Stage",
+            "options": {
+              "New": 0,
+              "Won": {
+                "value": 1,
+                "locale": {
+                  "1030": {
+                    "displayName": "Vundet"
+                  }
+                }
+              }
+            }
+          },
+          "displayName": "Stage",
+          "schemaName": "Stage",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "stage",
+          "locale": {
+            "1033": {
+              "displayName": "Stage"
+            }
+          }
+        },
+        "Channels": {
+          "type": {
+            "type": "Choices",
+            "name": "Deal Channel",
+            "pluralName": "Deal Channels",
+            "options": {
+              "Mail": 1,
+              "Phone": 2
+            },
+            "logicalName": "dealchannel",
+            "schemaName": "DealChannel",
+            "collectionSchemaName": "DealChannels",
+            "principalColumn": "dealid"
+          },
+          "displayName": "Channels",
+          "schemaName": "Channels",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "channels",
+          "locale": {
+            "1033": {
+              "displayName": "Channels"
+            }
+          }
+        },
+        "Open": {
+          "type": {
+            "type": "Boolean"
+          },
+          "displayName": "Open",
+          "schemaName": "Open",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "open",
+          "locale": {
+            "1033": {
+              "displayName": "Open"
+            }
+          }
+        },
+        "Notes": {
+          "type": {
+            "type": "MultilineText"
+          },
+          "displayName": "Notes",
+          "schemaName": "Notes",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "notes",
+          "locale": {
+            "1033": {
+              "displayName": "Notes"
+            }
+          }
+        },
+        "Count": {
+          "type": {
+            "type": "integer"
+          },
+          "displayName": "Count",
+          "schemaName": "Count",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "count",
+          "locale": {
+            "1033": {
+              "displayName": "Count"
+            }
+          }
+        },
+        "Value": {
+          "type": {
+            "type": "decimal",
+            "sql": {
+              "precision": 18,
+              "scale": 2
+            }
+          },
+          "displayName": "Value",
+          "schemaName": "Value",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "value",
+          "locale": {
+            "1033": {
+              "displayName": "Value"
+            }
+          }
+        },
+        "Weight": {
+          "type": {
+            "type": "decimal",
+            "sql": {
+              "precision": 18,
+              "scale": 4
+            }
+          },
+          "displayName": "Weight",
+          "schemaName": "Weight",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "weight",
+          "locale": {
+            "1033": {
+              "displayName": "Weight"
+            }
+          }
+        },
+        "Share": {
+          "type": {
+            "type": "float",
+            "sql": {
+              "scale": 1,
+              "precision": 18
+            }
+          },
+          "displayName": "Share",
+          "schemaName": "Share",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "share",
+          "locale": {
+            "1033": {
+              "displayName": "Share"
+            }
+          }
+        },
+        "Reference": {
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Reference",
+          "schemaName": "Reference",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "reference",
+          "locale": {
+            "1033": {
+              "displayName": "Reference"
+            }
+          }
+        },
+        "Closing Date": {
+          "type": {
+            "type": "date"
+          },
+          "displayName": "Closing Date",
+          "schemaName": "ClosingDate",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "closingdate",
+          "locale": {
+            "1033": {
+              "displayName": "Closing Date"
+            }
+          }
+        },
+        "Reminder": {
+          "type": {
+            "type": "datetime"
+          },
+          "displayName": "Reminder",
+          "schemaName": "Reminder",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "reminder",
+          "locale": {
+            "1033": {
+              "displayName": "Reminder"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        },
+        "Modified On": {
+          "locale": {
+            "1030": {
+              "displayName": "Ændret"
+            },
+            "1033": {
+              "displayName": "Modified On"
+            }
+          },
+          "type": {
+            "type": "DateTime",
+            "required": true
+          },
+          "displayName": "Modified On",
+          "schemaName": "ModifiedOn",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "modifiedon"
+        },
+        "Row Version": {
+          "type": {
+            "type": "binary",
+            "required": true
+          },
+          "isRowVersion": true,
+          "displayName": "Row Version",
+          "schemaName": "RowVersion",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "rowversion",
+          "locale": {
+            "1033": {
+              "displayName": "Row Version"
+            }
+          }
+        }
+      },
+      "views": {
+        "Open Deals": {
+          "columns": {
+            "Name": {},
+            "Company": {},
+            "Stage": {}
+          }
+        }
+      },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": {
+            "TAB_General": {
+              "title": "General",
+              "columns": {
+                "COLUMN_First": {
+                  "sections": {
+                    "SECTION_General": {}
+                  }
+                }
+              }
+            }
+          },
+          "columns": {
+            "Name": {
+              "tab": "TAB_General",
+              "column": "COLUMN_First",
+              "section": "SECTION_General"
+            },
+            "Open": {
+              "tab": "TAB_General",
+              "column": "COLUMN_First",
+              "section": "SECTION_General",
+              "control": {
+                "type": "ToggleControl"
+              }
+            },
+            "Company": {
+              "tab": "TAB_General",
+              "column": "COLUMN_First",
+              "section": "SECTION_General"
+            }
+          }
+        }
+      },
+      "displayName": "Deal",
+      "schemaName": "Deal",
+      "logicalName": "deal",
+      "collectionSchemaName": "Deals",
+      "locale": {
+        "1033": {
+          "displayName": "Deal",
+          "pluralName": "Deals"
+        }
+      }
+    },
+    "Note": {
+      "pluralName": "Notes",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Regarding": {
+          "type": {
+            "type": "polylookup",
+            "name": "Note Regarding",
+            "referenceTypes": [
+              "Deal",
+              "Company"
+            ],
+            "foreignKey": {
+              "principalTable": "noteregardingreference",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "regarding"
+            },
+            "referenceType": "Note Regarding Reference"
+          },
+          "displayName": "Regarding",
+          "schemaName": "RegardingId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "regardingid",
+          "locale": {
+            "1033": {
+              "displayName": "Regarding"
+            }
+          }
+        },
+        "About": {
+          "type": {
+            "type": "polylookup",
+            "name": "Note About",
+            "reverse": true,
+            "referenceTypes": [
+              "Deal",
+              "Company"
+            ],
+            "foreignKey": {
+              "principalTable": "noteaboutreference",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "about"
+            },
+            "referenceType": "Note About Reference"
+          },
+          "displayName": "About",
+          "schemaName": "AboutId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "aboutid",
+          "locale": {
+            "1033": {
+              "displayName": "About"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        }
+      },
+      "displayName": "Note",
+      "schemaName": "Note",
+      "logicalName": "note",
+      "collectionSchemaName": "Notes",
+      "locale": {
+        "1033": {
+          "displayName": "Note",
+          "pluralName": "Notes"
+        }
+      }
+    },
+    "Task": {
+      "pluralName": "Tasks",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Target": {
+          "type": {
+            "type": "polylookup",
+            "inline": true,
+            "referenceTypes": [
+              "Deal",
+              "Company"
+            ]
+          },
+          "displayName": "Target",
+          "schemaName": "TargetId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "targetid",
+          "locale": {
+            "1033": {
+              "displayName": "Target"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        },
+        "Deal": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Deal",
+            "foreignKey": {
+              "principalTable": "deal",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "deal"
+            }
+          },
+          "displayName": "Deal",
+          "schemaName": "DealId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "dealid",
+          "locale": {
+            "1033": {
+              "displayName": "Deal"
+            }
+          }
+        },
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company",
+            "foreignKey": {
+              "principalTable": "company",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "company"
+            }
+          },
+          "displayName": "Company",
+          "schemaName": "CompanyId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "companyid",
+          "locale": {
+            "1033": {
+              "displayName": "Company"
+            }
+          }
+        }
+      },
+      "displayName": "Task",
+      "schemaName": "Task",
+      "logicalName": "task",
+      "collectionSchemaName": "Tasks",
+      "locale": {
+        "1033": {
+          "displayName": "Task",
+          "pluralName": "Tasks"
+        }
+      }
+    },
+    "Attachment": {
+      "pluralName": "Attachments",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Owner Record": {
+          "type": {
+            "type": "polylookup",
+            "split": true,
+            "referenceTypes": [
+              "Deal",
+              "Company"
+            ]
+          },
+          "displayName": "Owner Record",
+          "schemaName": "OwnerRecordId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "ownerrecordid",
+          "locale": {
+            "1033": {
+              "displayName": "Owner Record"
+            }
+          },
+          "metadataOnly": true
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        }
+      },
+      "displayName": "Attachment",
+      "schemaName": "Attachment",
+      "logicalName": "attachment",
+      "collectionSchemaName": "Attachments",
+      "locale": {
+        "1033": {
+          "displayName": "Attachment",
+          "pluralName": "Attachments"
+        }
+      }
+    },
+    "Note Regarding Reference": {
+      "pluralName": "Note Regarding References",
+      "attributes": {
+        "Deal": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Deal",
+            "foreignKey": {
+              "principalTable": "deal",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "deal"
+            }
+          },
+          "displayName": "Deal",
+          "schemaName": "DealId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "dealid",
+          "locale": {
+            "1033": {
+              "displayName": "Deal"
+            }
+          }
+        },
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company",
+            "foreignKey": {
+              "principalTable": "company",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "company"
+            }
+          },
+          "displayName": "Company",
+          "schemaName": "CompanyId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "companyid",
+          "locale": {
+            "1033": {
+              "displayName": "Company"
+            }
+          }
+        },
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        }
+      },
+      "displayName": "Note Regarding Reference",
+      "schemaName": "NoteRegardingReference",
+      "logicalName": "noteregardingreference",
+      "collectionSchemaName": "NoteRegardingReferences",
+      "locale": {
+        "1033": {
+          "displayName": "Note Regarding Reference",
+          "pluralName": "Note Regarding References"
+        }
+      }
+    },
+    "Note About Reference": {
+      "pluralName": "Note About References",
+      "attributes": {
+        "Deal": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Deal",
+            "foreignKey": {
+              "principalTable": "deal",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "deal"
+            }
+          },
+          "displayName": "Deal",
+          "schemaName": "DealId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "dealid",
+          "locale": {
+            "1033": {
+              "displayName": "Deal"
+            }
+          }
+        },
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company",
+            "foreignKey": {
+              "principalTable": "company",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "company"
+            }
+          },
+          "displayName": "Company",
+          "schemaName": "CompanyId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "companyid",
+          "locale": {
+            "1033": {
+              "displayName": "Company"
+            }
+          }
+        },
+        "Name": {
+          "isPrimaryField": true,
+          "displayName": "Name",
+          "schemaName": "Name",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "name",
+          "type": {
+            "type": "string"
+          },
+          "locale": {
+            "1033": {
+              "displayName": "Name"
+            }
+          }
+        },
+        "About": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Note",
+            "foreignKey": {
+              "principalTable": "note",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "about"
+            }
+          },
+          "displayName": "About",
+          "schemaName": "AboutId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "aboutid",
+          "locale": {
+            "1033": {
+              "displayName": "About"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        }
+      },
+      "displayName": "Note About Reference",
+      "schemaName": "NoteAboutReference",
+      "logicalName": "noteaboutreference",
+      "collectionSchemaName": "NoteAboutReferences",
+      "locale": {
+        "1033": {
+          "displayName": "Note About Reference",
+          "pluralName": "Note About References"
+        }
+      }
+    },
+    "Attachment Deal Reference": {
+      "pluralName": "Attachment Deal References",
+      "attributes": {
+        "Deal": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Deal",
+            "foreignKey": {
+              "principalTable": "deal",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "deal"
+            }
+          },
+          "displayName": "Deal",
+          "schemaName": "DealId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "dealid",
+          "locale": {
+            "1033": {
+              "displayName": "Deal"
+            }
+          }
+        },
+        "Attachment": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Attachment",
+            "index": {
+              "unique": true
+            },
+            "cascade": {
+              "delete": "cascade"
+            },
+            "foreignKey": {
+              "principalTable": "attachment",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "attachment"
+            }
+          },
+          "displayName": "Attachment",
+          "schemaName": "AttachmentId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "attachmentid",
+          "locale": {
+            "1033": {
+              "displayName": "Attachment"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        }
+      },
+      "displayName": "Attachment Deal Reference",
+      "schemaName": "AttachmentDealReference",
+      "logicalName": "attachmentdealreference",
+      "collectionSchemaName": "AttachmentDealReferences",
+      "locale": {
+        "1033": {
+          "displayName": "Attachment Deal Reference",
+          "pluralName": "Attachment Deal References"
+        }
+      }
+    },
+    "Attachment Company Reference": {
+      "pluralName": "Attachment Company References",
+      "attributes": {
+        "Company": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Company",
+            "foreignKey": {
+              "principalTable": "company",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "company"
+            }
+          },
+          "displayName": "Company",
+          "schemaName": "CompanyId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "companyid",
+          "locale": {
+            "1033": {
+              "displayName": "Company"
+            }
+          }
+        },
+        "Attachment": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Attachment",
+            "index": {
+              "unique": true
+            },
+            "cascade": {
+              "delete": "cascade"
+            },
+            "foreignKey": {
+              "principalTable": "attachment",
+              "principalColumn": "id",
+              "principalNameColumn": "name",
+              "name": "attachment"
+            }
+          },
+          "displayName": "Attachment",
+          "schemaName": "AttachmentId",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "attachmentid",
+          "locale": {
+            "1033": {
+              "displayName": "Attachment"
+            }
+          }
+        },
+        "Id": {
+          "isPrimaryKey": true,
+          "type": {
+            "type": "guid"
+          },
+          "displayName": "Id",
+          "schemaName": "Id",
+          "TAB_General": {
+            "title": "General",
+            "columns": {
+              "COLUMN_First": {
+                "sections": {
+                  "SECTION_General": {}
+                }
+              }
+            }
+          },
+          "logicalName": "id",
+          "locale": {
+            "1033": {
+              "displayName": "Id"
+            }
+          }
+        }
+      },
+      "displayName": "Attachment Company Reference",
+      "schemaName": "AttachmentCompanyReference",
+      "logicalName": "attachmentcompanyreference",
+      "collectionSchemaName": "AttachmentCompanyReferences",
+      "locale": {
+        "1033": {
+          "displayName": "Attachment Company Reference",
+          "pluralName": "Attachment Company References"
+        }
+      }
+    },
+    "Deal Channel": {
+      "pluralName": "Deal Channels",
+      "displayName": "Deal Channel",
+      "logicalName": "dealchannel",
+      "schemaName": "DealChannel",
+      "collectionSchemaName": "DealChannels",
+      "keys": {
+        "IX_DealValue": [
+          "Deal",
+          "Deal Channel Value"
+        ]
+      },
+      "attributes": {
+        "Id": {
+          "displayName": "Id",
+          "logicalName": "id",
+          "schemaName": "Id",
+          "type": {
+            "type": "guid"
+          },
+          "isPrimaryKey": true
+        },
+        "Deal": {
+          "displayName": "Deal",
+          "logicalName": "dealid",
+          "schemaName": "DealId",
+          "type": {
+            "type": "lookup",
+            "referenceType": "Deal"
+          }
+        },
+        "Deal Channel Value": {
+          "displayName": "Deal Channel Value",
+          "logicalName": "dealchannel",
+          "schemaName": "DealChannelValue",
+          "type": {
+            "type": "choice",
+            "name": "DealChannelValue",
+            "options": {
+              "Mail": 1,
+              "Phone": 2
+            }
+          }
+        }
+      }
+    }
+  }
+}
