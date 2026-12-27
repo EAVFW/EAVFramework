@@ -1,9 +1,12 @@
+using EAVFramework.DataSources;
+using EAVFramework.DataSources.SqlServer;
 using EAVFW.Extensions.Manifest.SDK;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Internal;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations.Builders;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -44,6 +47,8 @@ namespace EAVFramework
        
       //  private readonly JToken model;
         private readonly IDynamicTable[] tables;
+        private DataSourceSchema schema = SqlServerDataSource.Instance.Schema;
+        private IEnumerable<MigrationOperation> earlier = Enumerable.Empty<MigrationOperation>();
 
         public DynamicMigration(JToken model, IDynamicTable[] tables)
         {
@@ -55,6 +60,16 @@ namespace EAVFramework
            
             this.tables = tables;
         }
+
+        /// <summary>
+        /// Generates the operations for a data source, given the operations of the migrations before this one.
+        /// </summary>
+        internal void UseSchema(DataSourceSchema schema, IEnumerable<MigrationOperation> earlier)
+        {
+            this.schema = schema;
+            this.earlier = earlier;
+        }
+
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             foreach (var dynamicEntity in tables)
@@ -64,9 +79,12 @@ namespace EAVFramework
                  
 
             }
-             
+
+            schema.AdaptOperations(migrationBuilder.Operations, earlier);
         }
 
+        protected override void BuildTargetModel(ModelBuilder modelBuilder) =>
+            schema.BuildTargetModel(modelBuilder, earlier.Concat(UpOperations));
 
 
         protected override void Down(MigrationBuilder migrationBuilder)
@@ -79,6 +97,7 @@ namespace EAVFramework
                 //    name: dynamicEntity.Name);
             }
 
+            schema.AdaptOperations(migrationBuilder.Operations, earlier.Concat(UpOperations));
         }
     }
 }

@@ -1,0 +1,88 @@
+{
+  "version": "2.0.0",
+  "entities": {
+    "Party": {
+      "pluralName": "Parties",
+      "abstract": true,
+      "mappingStrategy": "TPC",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "type": {
+            "type": "text",
+            "maxLength": 100
+          }
+        },
+        "Country": {
+          "type": {
+            "type": "text",
+            "maxLength": 2
+          }
+        }
+      }
+    },
+    "Person": {
+      "pluralName": "People",
+      "TPT": "Party",
+      "attributes": {
+        "Email": {
+          "type": {
+            "type": "text",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "Product": {
+      "pluralName": "Products",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "type": {
+            "type": "text",
+            "required": true,
+            "maxLength": 200
+          }
+        },
+        "Code": {
+          "type": {
+            "type": "text",
+            "maxLength": 20
+          }
+        },
+        "Price": {
+          "type": "decimal"
+        },
+        "Stock": {
+          "type": "decimal"
+        },
+        "Discontinued": {
+          "type": "boolean"
+        },
+        "Category": {
+          "type": {
+            "type": "lookup",
+            "referenceType": "Category"
+          }
+        }
+      },
+      "keys": {
+        "UQ_Code": [
+          "Code"
+        ]
+      }
+    },
+    "Category": {
+      "pluralName": "Categories",
+      "attributes": {
+        "Name": {
+          "isPrimaryField": true,
+          "type": {
+            "type": "text",
+            "maxLength": 100
+          }
+        }
+      }
+    }
+  }
+}

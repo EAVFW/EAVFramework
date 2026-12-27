@@ -1,4 +1,6 @@
 using EAVFramework;
+using EAVFramework.DataSources;
+using EAVFramework.DataSources.SqlServer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -65,13 +67,49 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
             }
         }
 
+        /// <summary>
+        /// Some tools, such as sqlcmd, turn this off, and SQL Server then refuses the unique indexes with a condition.
+        /// It is on already for a connection from .NET.
+        /// </summary>
+        private const string SqlServerSettings = "SET QUOTED_IDENTIFIER ON;\n";
+
+        /// <summary>
+        /// Generates the scripts for SQL Server.
+        /// </summary>
         public async Task<MigrationResult> GenerateSQL(string projectPath, bool shouldGeneratePermissions, string systemEntity,
             Action<SqlServerDbContextOptionsBuilder> extend=null)
+        {
+            var result = GenerateSchema(SqlServerDataSource.Instance, projectPath,
+                (options, schema) => options.UseEAVSqlServer("dummy", schema, extend));
+            result.SQL = SqlServerSettings + "GO\n\n" + result.SQL;
+
+            if (shouldGeneratePermissions)
+                result.Permissions = SqlServerSettings + "\n" + await InitializeSystemAdministrator(result.Model, systemEntity);
+
+            return result;
+        }
+
+        /// <summary>
+        /// Generates the scripts for a data source.
+        /// </summary>
+        public async Task<MigrationResult> GenerateSQL(IEAVDataSource dataSource, string projectPath, bool shouldGeneratePermissions, string systemEntity)
+        {
+            var result = GenerateSchema(dataSource, projectPath,
+                (options, schema) => dataSource.Configure(options, connectionString: null, schema));
+
+            if (shouldGeneratePermissions)
+                result.Permissions = await dataSource.Schema.CreatePermissionGenerator(_parameterGenerator)
+                    .CreateInitializationScript(result.Model, systemEntity);
+
+            return result;
+        }
+
+        private MigrationResult GenerateSchema(IEAVDataSource dataSource, string projectPath, Action<DbContextOptionsBuilder, string> configure)
         {
             var schema = _parameterGenerator.GetParameter("DBSchema",false);// "$(DBSchema)";
             var definition = JsonSerializer.Deserialize<ManifestDefinition>(File.ReadAllText(Path.Combine(projectPath, "obj", "manifest.g.json")));
             var model = JToken.Parse(File.ReadAllText(Path.Combine(projectPath, "obj", "manifest.g.json")));
-            var models = Directory.Exists(Path.Combine(projectPath, "manifests")) ? Directory.EnumerateFiles(Path.Combine(projectPath, "manifests"))
+            var models = Directory.Exists(Path.Combine(projectPath, "manifests")) ? Directory.EnumerateFiles(Path.Combine(projectPath, "manifests"), "manifest.*.g.json")
                 .Select(file => JToken.Parse(File.ReadAllText(file)))
                 .OrderByDescending(k => Semver.SemVersion.Parse(k.SelectToken("$.version").ToString(), Semver.SemVersionStyles.Strict), SemVersion.SortOrderComparer)
                 .ToArray() : Array.Empty<JToken>();
@@ -82,18 +120,11 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
             //    .ToArray() : Array.Empty<string>()).Concat(new[] { Path.Combine(projectPath, "obj", "manifest.g.json") }));
 
             var optionsBuilder = new DbContextOptionsBuilder<DynamicContext>();
-            //  optionsBuilder.UseInMemoryDatabase("test");
-           optionsBuilder.UseSqlServer("dummy",   x =>
-           {
-               x.MigrationsHistoryTable("__MigrationsHistory", schema);
-               extend?.Invoke(x);
-           }
-           );
+            configure(optionsBuilder, schema);
          
             optionsBuilder.EnableSensitiveDataLogging();
 
             optionsBuilder.EnableDetailedErrors();
-            optionsBuilder.ReplaceService<IMigrationsAssembly, DbSchemaAwareMigrationAssembly>();
 
             var ctx = new DynamicContext(optionsBuilder.Options, Microsoft.Extensions.Options.Options.Create(
                  new EAVFramework.DynamicContextOptions
@@ -113,20 +144,9 @@ namespace EAVFW.Extensions.Manifest.SDK.Migrations
                  }), new DynamicCodeServiceFactory())
                  , NullLogger<DynamicContext>.Instance);
 
+            var sql = dataSource.Schema.GenerateScript(ctx, MigrationsSqlGenerationOptions.Idempotent| MigrationsSqlGenerationOptions.NoTransactions | MigrationsSqlGenerationOptions.Default);
 
-            
-                var migrator = ctx.Database.GetInfrastructure().GetRequiredService<IMigrator>();
-
-                var sql = migrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent| MigrationsSqlGenerationOptions.NoTransactions | MigrationsSqlGenerationOptions.Default);
-
-                var result = new MigrationResult { Model = definition, SQL = sql }; ;
-           
-
-            if (shouldGeneratePermissions)
-                result.Permissions = await InitializeSystemAdministrator(result.Model, systemEntity);
-
-            return result;
-            
+            return new MigrationResult { Model = definition, SQL = sql };
         }
         public async Task<string> InitializeSystemAdministrator(ManifestDefinition model, string systemUserEntity)
         {

@@ -26,6 +26,9 @@ namespace EAVFramework.Endpoints
         {
             var routeValues = context.GetRouteData().Values;
             var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
+            if (!_context.HasEntity(entityName))
+                return new NotFoundResult();
+
             var resource = _context.CreateEAVResource(entityName, context);
 
             var permissions = await permissionStore.GetPermissions(context.User, resource).ToListAsync();

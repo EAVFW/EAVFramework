@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "variables": {
+    "options": { "insertMergeLayoutVariable": "layouts" },
+    "layouts": { "TAB_General": { "title": "General", "columns": { "COLUMN_First": { "sections": { "SECTION_General": {} } } } } },
+    "place": { "tab": "TAB_General", "column": "COLUMN_First", "section": "SECTION_General" },
+    "audit": {
+      "Modified On": { "locale": { "1030": { "displayName": "Ændret" } }, "type": { "type": "DateTime", "required": true } },
+      "Row Version": { "type": { "type": "binary", "required": true }, "isRowVersion": true }
+    }
+  },
+  "controls": { "Boolean": { "type": "ToggleControl" } },
+  "entities": {
+    "Party": {
+      "pluralName": "Parties",
+      "abstract": true,
+      "attributes": { "[merge()]": "[variables('audit')]", "Name": { "isPrimaryField": true } }
+    },
+    "Company": {
+      "pluralName": "Companies",
+      "TPT": "Party",
+      "sitemap": { "app": "CRM", "area": "Sales", "group": "Customers", "title": "Companies" },
+      "locale": { "1030": { "displayName": "Firma", "pluralName": "Firmaer" } },
+      "keys": { "IX_Number": [ "Company Number" ] },
+      "attributes": {
+        "[merge()]": "[variables('audit')]",
+        "Name": { "isPrimaryField": true },
+        "Company Number": { "type": { "type": "Text", "maxLength": 20, "required": true } }
+      }
+    },
+    "Deal": {
+      "pluralName": "Deals",
+      "attributes": {
+        "[merge()]": "[variables('audit')]",
+        "Name": { "isPrimaryField": true, "type": { "type": "string", "maxLength": 200 } },
+        "Company": { "type": { "type": "lookup", "referenceType": "Company", "cascade": { "delete": "restrict" } } },
+        "Parent Deal": { "type": { "type": "lookup", "referenceType": "Deal" } },
+        "Stage": { "type": { "type": "Choice", "name": "Deal Stage", "options": { "New": 0, "Won": { "value": 1, "locale": { "1030": { "displayName": "Vundet" } } } } } },
+        "Channels": { "type": { "type": "Choices", "name": "Deal Channel", "pluralName": "Deal Channels", "options": { "Mail": 1, "Phone": 2 } } },
+        "Open": { "type": "Boolean" },
+        "Notes": { "type": "MultilineText" },
+        "Count": { "type": "integer" },
+        "Value": { "type": { "type": "decimal", "sql": { "precision": 18, "scale": 2 } } },
+        "Weight": { "type": { "type": "decimal" } },
+        "Share": { "type": { "type": "float", "sql": { "scale": 1 } } },
+        "Reference": { "type": "guid" },
+        "Closing Date": { "type": "date" },
+        "Reminder": { "type": "datetime" }
+      },
+      "views": { "Open Deals": { "columns": { "Name": {}, "Company": {}, "Stage": {} } } },
+      "forms": {
+        "Main": {
+          "type": "Main",
+          "layout": { "[merge()]": "[variables('layouts')]" },
+          "columns": { "Name": "[variables('place')]", "Open": "[variables('place')]", "Company": "[variables('place')]" }
+        }
+      }
+    },
+    "Note": {
+      "pluralName": "Notes",
+      "attributes": {
+        "Name": { "isPrimaryField": true },
+        "Regarding": { "type": { "type": "polylookup", "name": "Note Regarding", "referenceTypes": [ "Deal", "Company" ] } },
+        "About": { "type": { "type": "polylookup", "name": "Note About", "reverse": true, "referenceTypes": [ "Deal", "Company" ] } }
+      }
+    },
+    "Task": {
+      "pluralName": "Tasks",
+      "attributes": {
+        "Name": { "isPrimaryField": true },
+        "Target": { "type": { "type": "polylookup", "inline": true, "referenceTypes": [ "Deal", "Company" ] } }
+      }
+    },
+    "Attachment": {
+      "pluralName": "Attachments",
+      "attributes": {
+        "Name": { "isPrimaryField": true },
+        "Owner Record": { "type": { "type": "polylookup", "split": true, "referenceTypes": [ "Deal", "Company" ] } }
+      }
+    }
+  }
+}

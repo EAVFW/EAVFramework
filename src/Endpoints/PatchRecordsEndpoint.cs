@@ -59,6 +59,9 @@ namespace EAVFramework.Endpoints
             var recordId = routeValues[RouteParams.RecordIdRouteParam] as string;
             var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
 
+            if (!_context.HasEntity(entityName))
+                return new NotFoundResult();
+
             var auth = await _authorizationService.AuthorizeAsync(context.User, _context.CreateEAVResource(entityName, context), new UpdateRecordRequirement(entityName,typeof(TContext)));
 
             if (!auth.Succeeded)
@@ -66,11 +69,14 @@ namespace EAVFramework.Endpoints
                 return new AuthorizationEndpointResult(new { errors = auth.Failure.FailedRequirements.OfType<IAuthorizationRequirementError>().Select(c => c.ToError()) });
             }
 
+            if (await _context.FindAsync(entityName, Guid.Parse(recordId)) is null)
+                return new NotFoundResult();
+
             JToken record = await _context.ReadRecordAsync(context,new ReadOptions {RecordId= recordId, LogPayload = configuration.GetValue<bool>($"EAVFramework:PatchRecordsEndpoint:LogPayload", false) });
 
             var entity = await _context.PatchAsync(entityName, Guid.Parse(recordId), record);
              
-            var _operation = await _context.SaveChangesAsync(context.User);
+            var _operation = await _context.SaveRequestAsync(context.User);
 
 
             if (_operation.Errors.OfType<AuthorizationError>().Any())

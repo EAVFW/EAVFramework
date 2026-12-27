@@ -38,6 +38,9 @@ namespace EAVFramework.Authentication.Passwordless
         public virtual bool AutoGenerateRoutes { get; } = true;
         public bool UseTicketStore { get; protected set; } = true;
 
+        /// <summary>True when the address must belong to a user before the sign-in begins. Nothing is stored for others.</summary>
+        public virtual bool NeedsKnownUser => false;
+
         public abstract Task<OnAuthenticateResult> OnAuthenticate(OnAuthenticateRequest authenticateRequest);
         public abstract Task<OnCallBackResult> OnCallback(OnCallbackRequest request);
         public virtual RequestDelegate OnSignout(string callbackUrl)
@@ -253,6 +256,8 @@ namespace EAVFramework.Authentication.Passwordless
         private readonly IOptions<PasswordlessEasyAuthOptions> _options;
 
         public PasswordlessEasyAuthProvider() : base("passwordless") { }
+
+        public override bool NeedsKnownUser => true;
 
         public PasswordlessEasyAuthProvider(
             ILogger<PasswordlessEasyAuthProvider> logger,

@@ -1,6 +1,8 @@
+using EAVFramework.DataSources;
 using EAVFramework.Configuration;
 using EAVFramework.Plugins;
 using EAVFramework.Shared;
+using EAVFramework.Validation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -185,37 +187,8 @@ namespace EAVFramework.Endpoints
             context.EnsureModelCreated();
         }
 
-        public async Task MigrateAsync()
-        {
-            var migrator = Context.Database.GetInfrastructure().GetRequiredService<IMigrator>();
-            var sqlscript = migrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent | MigrationsSqlGenerationOptions.Script | MigrationsSqlGenerationOptions.NoTransactions);
-            _logger.LogInformation("Migrating: {SQL}", sqlscript);
-            // await migrator.MigrateAsync();
+        public Task MigrateAsync() => Context.GetDataSource().Schema.MigrateAsync(Context, _logger);
 
-            var conn = Context.Database.GetDbConnection();
-
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync();
-
-            foreach (var sql in sqlscript.Split("GO"))
-            {
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = sql;
-                //  await context.Context.Database.ExecuteSqlRawAsync(sql);
-
-                try
-                {
-                    var r = await cmd.ExecuteNonQueryAsync();
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to execute sql: {SQL}", sql);
-                    throw;
-                }
-            }
-
-
-        }
         public async ValueTask<JToken> ReadRecordAsync(HttpContext context, ReadOptions options)
         {
             if (options.LogPayload)
@@ -253,6 +226,25 @@ namespace EAVFramework.Endpoints
         public ValueTask<OperationContext<TContext>> SaveChangesAsync(ClaimsPrincipal user, Func<OperationContext<TContext>, Task> onBeforeCommit = null)
         {
             return this.Context.SaveChangesPipeline(_serviceProvider, user, _plugins, _pluginScheduler, onBeforeCommit);
+        }
+
+        /// <summary>
+        /// Saves the change of one request. When the app asks for it, a save the database refuses is an error in the
+        /// answer; otherwise it is an exception.
+        /// </summary>
+        internal async ValueTask<OperationContext<TContext>> SaveRequestAsync(ClaimsPrincipal user)
+        {
+            try
+            {
+                return await SaveChangesAsync(user, null);
+            }
+            catch (Exception exception) when (_options.Value.Endpoints.AnswerSaveFailures &&
+                Context.GetDataSource().Runtime.Classify(exception) is not SaveFailure.Other and var reason)
+            {
+                _logger.LogWarning(exception, "The database refused a save: {Reason}", reason);
+
+                return new OperationContext<TContext> { Context = Context, Errors = { new SaveFailureError(reason) } };
+            }
         }
 
         public override async Task SaveChangesAsync(ClaimsPrincipal user)

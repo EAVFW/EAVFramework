@@ -1,0 +1,104 @@
+{
+  "version": "1.0.0",
+  "entities": {
+    "Identity": {
+      "pluralName": "Identities", "abstract": true, "schemaName": "Identity", "logicalName": "identity", "collectionSchemaName": "Identities",
+      "attributes": {
+        "Name": {"isPrimaryField": true, "schemaName": "Name", "logicalName": "name", "type": {"type": "string"}},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"},
+        "Modified On": {"type": {"type": "DateTime", "required": true}, "schemaName": "ModifiedOn", "logicalName": "modifiedon"},
+        "Created On": {"type": {"type": "DateTime", "required": true}, "schemaName": "CreatedOn", "logicalName": "createdon"},
+        "Owner": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "owner"}}, "schemaName": "OwnerId", "logicalName": "ownerid"},
+        "Modified By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "modifiedby"}}, "schemaName": "ModifiedById", "logicalName": "modifiedbyid"},
+        "Created By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "createdby"}}, "schemaName": "CreatedById", "logicalName": "createdbyid"},
+        "Row Version": {"type": {"type": "binary"}, "isRowVersion": true, "schemaName": "RowVersion", "logicalName": "rowversion"}
+      }
+    },
+    "System User": {
+      "TPT": "Identity", "pluralName": "System Users", "schemaName": "SystemUser", "logicalName": "systemuser", "collectionSchemaName": "SystemUsers",
+      "attributes": {
+        "Email": {"type": {"type": "Text", "format": "Email"}, "schemaName": "Email", "logicalName": "email"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"}
+      }
+    },
+    "Security Group": {
+      "TPT": "Identity", "pluralName": "Security Groups", "keys": {"ExternalId": ["External Id"]}, "schemaName": "SecurityGroup", "logicalName": "securitygroup", "collectionSchemaName": "SecurityGroups",
+      "attributes": {
+        "External Id": {"type": {"type": "string"}, "schemaName": "ExternalId", "logicalName": "externalid"},
+        "Is Business Unit": {"type": {"type": "boolean"}, "schemaName": "IsBusinessUnit", "logicalName": "isbusinessunit"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"}
+      }
+    },
+    "Permission": {
+      "pluralName": "Permissions", "keys": {"IX_Name": ["Name"]}, "schemaName": "Permission", "logicalName": "permission", "collectionSchemaName": "Permissions",
+      "attributes": {
+        "Name": {"isPrimaryField": true, "schemaName": "Name", "logicalName": "name", "type": {"type": "string"}},
+        "Description": {"type": {"type": "MultilineText"}, "schemaName": "Description", "logicalName": "description"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"},
+        "Modified On": {"type": {"type": "DateTime", "required": true}, "schemaName": "ModifiedOn", "logicalName": "modifiedon"},
+        "Created On": {"type": {"type": "DateTime", "required": true}, "schemaName": "CreatedOn", "logicalName": "createdon"},
+        "Owner": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "owner"}}, "schemaName": "OwnerId", "logicalName": "ownerid"},
+        "Modified By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "modifiedby"}}, "schemaName": "ModifiedById", "logicalName": "modifiedbyid"},
+        "Created By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "createdby"}}, "schemaName": "CreatedById", "logicalName": "createdbyid"},
+        "Row Version": {"type": {"type": "binary"}, "isRowVersion": true, "schemaName": "RowVersion", "logicalName": "rowversion"}
+      }
+    },
+    "Security Role": {
+      "pluralName": "Security Roles", "schemaName": "SecurityRole", "logicalName": "securityrole", "collectionSchemaName": "SecurityRoles",
+      "attributes": {
+        "Name": {"isPrimaryField": true, "schemaName": "Name", "logicalName": "name", "type": {"type": "string"}},
+        "Description": {"type": {"type": "MultilineText"}, "schemaName": "Description", "logicalName": "description"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"},
+        "Modified On": {"type": {"type": "DateTime", "required": true}, "schemaName": "ModifiedOn", "logicalName": "modifiedon"},
+        "Created On": {"type": {"type": "DateTime", "required": true}, "schemaName": "CreatedOn", "logicalName": "createdon"},
+        "Owner": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "owner"}}, "schemaName": "OwnerId", "logicalName": "ownerid"},
+        "Modified By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "modifiedby"}}, "schemaName": "ModifiedById", "logicalName": "modifiedbyid"},
+        "Created By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "createdby"}}, "schemaName": "CreatedById", "logicalName": "createdbyid"},
+        "Row Version": {"type": {"type": "binary"}, "isRowVersion": true, "schemaName": "RowVersion", "logicalName": "rowversion"}
+      }
+    },
+    "Security Role Permission": {
+      "pluralName": "Security Role Permissions", "keys": {"IX_RolePermission": ["Security Role", "Permission"]}, "schemaName": "SecurityRolePermission", "logicalName": "securityrolepermission", "collectionSchemaName": "SecurityRolePermissions",
+      "attributes": {
+        "Name": {"isPrimaryField": true, "schemaName": "Name", "logicalName": "name", "type": {"type": "string"}},
+        "Permission": {"type": {"type": "lookup", "referenceType": "Permission", "required": true, "index": {"unique": false}, "foreignKey": {"principalTable": "permission", "principalColumn": "id", "principalNameColumn": "name", "name": "permission"}}, "schemaName": "PermissionId", "logicalName": "permissionid"},
+        "Security Role": {"type": {"type": "lookup", "referenceType": "Security Role", "required": true, "foreignKey": {"principalTable": "securityrole", "principalColumn": "id", "principalNameColumn": "name", "name": "securityrole"}}, "schemaName": "SecurityRoleId", "logicalName": "securityroleid"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"},
+        "Modified On": {"type": {"type": "DateTime", "required": true}, "schemaName": "ModifiedOn", "logicalName": "modifiedon"},
+        "Created On": {"type": {"type": "DateTime", "required": true}, "schemaName": "CreatedOn", "logicalName": "createdon"},
+        "Owner": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "owner"}}, "schemaName": "OwnerId", "logicalName": "ownerid"},
+        "Modified By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "modifiedby"}}, "schemaName": "ModifiedById", "logicalName": "modifiedbyid"},
+        "Created By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "createdby"}}, "schemaName": "CreatedById", "logicalName": "createdbyid"},
+        "Row Version": {"type": {"type": "binary"}, "isRowVersion": true, "schemaName": "RowVersion", "logicalName": "rowversion"}
+      }
+    },
+    "Security Role Assignment": {
+      "pluralName": "Security Role Assignments", "keys": {"IX_IdentityRole": ["Security Role", "Identity"]}, "schemaName": "SecurityRoleAssignment", "logicalName": "securityroleassignment", "collectionSchemaName": "SecurityRoleAssignments",
+      "attributes": {
+        "Identity": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "index": {"unique": false}, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "identity"}}, "schemaName": "IdentityId", "logicalName": "identityid"},
+        "Security Role": {"type": {"type": "lookup", "referenceType": "Security Role", "required": true, "foreignKey": {"principalTable": "securityrole", "principalColumn": "id", "principalNameColumn": "name", "name": "securityrole"}}, "schemaName": "SecurityRoleId", "logicalName": "securityroleid"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"},
+        "Modified On": {"type": {"type": "DateTime", "required": true}, "schemaName": "ModifiedOn", "logicalName": "modifiedon"},
+        "Created On": {"type": {"type": "DateTime", "required": true}, "schemaName": "CreatedOn", "logicalName": "createdon"},
+        "Owner": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "owner"}}, "schemaName": "OwnerId", "logicalName": "ownerid"},
+        "Modified By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "modifiedby"}}, "schemaName": "ModifiedById", "logicalName": "modifiedbyid"},
+        "Created By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "createdby"}}, "schemaName": "CreatedById", "logicalName": "createdbyid"},
+        "Row Version": {"type": {"type": "binary"}, "isRowVersion": true, "schemaName": "RowVersion", "logicalName": "rowversion"}
+      }
+    },
+    "Security Group Member": {
+      "pluralName": "Security Group Members", "keys": {"IX_SecurityGroupIdentity": ["Security Group", "Identity"]}, "schemaName": "SecurityGroupMember", "logicalName": "securitygroupmember", "collectionSchemaName": "SecurityGroupMembers",
+      "attributes": {
+        "Identity": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "index": {"unique": false}, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "identity"}}, "schemaName": "IdentityId", "logicalName": "identityid"},
+        "Security Group": {"type": {"type": "lookup", "referenceType": "Security Group", "required": true, "foreignKey": {"principalTable": "securitygroup", "principalColumn": "id", "principalNameColumn": "name", "name": "securitygroup"}}, "schemaName": "SecurityGroupId", "logicalName": "securitygroupid"},
+        "Id": {"isPrimaryKey": true, "type": {"type": "guid"}, "schemaName": "Id", "logicalName": "id"},
+        "Modified On": {"type": {"type": "DateTime", "required": true}, "schemaName": "ModifiedOn", "logicalName": "modifiedon"},
+        "Created On": {"type": {"type": "DateTime", "required": true}, "schemaName": "CreatedOn", "logicalName": "createdon"},
+        "Owner": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "owner"}}, "schemaName": "OwnerId", "logicalName": "ownerid"},
+        "Modified By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "modifiedby"}}, "schemaName": "ModifiedById", "logicalName": "modifiedbyid"},
+        "Created By": {"type": {"type": "lookup", "referenceType": "Identity", "required": true, "foreignKey": {"principalTable": "identity", "principalColumn": "id", "principalNameColumn": "name", "name": "createdby"}}, "schemaName": "CreatedById", "logicalName": "createdbyid"},
+        "Row Version": {"type": {"type": "binary"}, "isRowVersion": true, "schemaName": "RowVersion", "logicalName": "rowversion"}
+      }
+    }
+  }
+}

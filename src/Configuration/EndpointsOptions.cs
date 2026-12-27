@@ -21,6 +21,13 @@ namespace EAVFramework.Configuration
         /// </value>
         public bool EnableQueryRecordsEndpoint { get; set; } = true;
 
+        /// <summary>
+        /// Answers a save that the database refuses with status 409 and an error code that is the same on every data
+        /// source: <c>err-duplicate-key</c>, <c>err-foreign-key</c> or <c>err-conflict</c>. Without it, the exception
+        /// goes on to the app.
+        /// </summary>
+        public bool AnswerSaveFailures { get; set; }
+
         public PatchEndpointOptions PatchEndpointOptions { get; set; } = new PatchEndpointOptions();
 
         public Action<IEndpointConventionBuilder> EndpointConfiguration { get; set; }

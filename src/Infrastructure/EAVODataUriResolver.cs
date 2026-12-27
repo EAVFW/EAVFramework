@@ -1,3 +1,5 @@
+using EAVFramework.DataSources;
+using EAVFramework.DataSources.SqlServer;
 using Microsoft.OData.Edm;
 using Microsoft.OData.UriParser;
 using Microsoft.OData;
@@ -22,6 +24,17 @@ namespace EAVFramework.Infrastructure
 
     public class CustomFilterBinder : FilterBinder
     {
+        private readonly DataSourceRuntime _runtime;
+
+        public CustomFilterBinder() : this(SqlServerDataSource.Instance.Runtime)
+        {
+        }
+
+        public CustomFilterBinder(DataSourceRuntime runtime)
+        {
+            _runtime = runtime;
+        }
+
         public override Expression? BindFilter(FilterClause filterClause, QueryBinderContext context)
         {
             if (filterClause == null || context == null)
@@ -48,92 +61,14 @@ namespace EAVFramework.Infrastructure
             return arguments.Select(arg => ExtractValueFromNullableExpression(arg));
         }
 
-        internal Expression MakeFunctionCall(MemberInfo member, params Expression[] arguments)
+        public override Expression BindSingleValueFunctionCallNode(SingleValueFunctionCallNode node, QueryBinderContext context)
         {
+            if (!_runtime.FilterFunctions.TryGetValue(node.Name.ToLowerInvariant(), out var translate))
+                return base.BindSingleValueFunctionCallNode(node, context);
 
-            IEnumerable<Expression> functionCallArguments = arguments;
+            var arguments = BindArguments(node.Parameters, context);
 
-
-            // if the argument is of type Nullable<T>, then translate the argument to Nullable<T>.Value as none
-            // of the canonical functions have overloads for Nullable<> arguments.
-            functionCallArguments = ExtractValueFromNullableArguments(functionCallArguments);
-
-            Expression functionCall;
-            if (member.MemberType == MemberTypes.Method)
-            {
-                MethodInfo method = member as MethodInfo;
-                if (method.IsStatic)
-                {
-                    functionCall = Expression.Call(null, method, functionCallArguments);
-                }
-                else
-                {
-                    functionCall = Expression.Call(functionCallArguments.First(), method, functionCallArguments.Skip(1));
-                }
-            }
-            else
-            {
-                // property
-                functionCall = Expression.Property(functionCallArguments.First(), member as PropertyInfo);
-            }
-
-            return CreateFunctionCallWithNullPropagation(functionCall, arguments);
-        }
-        internal Expression CreateFunctionCallWithNullPropagation(Expression functionCall, Expression[] arguments)
-        {
-            //if (QuerySettings.HandleNullPropagation == HandleNullPropagationOption.True)
-            //{
-            //    Expression test = CheckIfArgumentsAreNull(arguments);
-
-            //    if (test == FalseConstant)
-            //    {
-            //        // none of the arguments are/can be null.
-            //        // so no need to do any null propagation
-            //        return functionCall;
-            //    }
-            //    else
-            //    {
-            //        // if one of the arguments is null, result is null (not defined)
-            //        return
-            //            Expression.Condition(
-            //            test: test,
-            //            ifTrue: Expression.Constant(null, ToNullable(functionCall.Type)),
-            //            ifFalse: ToNullable(functionCall));
-            //    }
-            //}
-            //else
-            {
-                return functionCall;
-            }
-        }
-
-
-        //https://github.com/dotnet/efcore/blob/main/src/EFCore.SqlServer/Query/Internal/SqlServerMemberTranslatorProvider.cs
-        protected override Expression? BindCustomMethodExpressionOrNull(SingleValueFunctionCallNode node, QueryBinderContext context)
-        {
-
-            if (node.Name.Equals("DateDiffSecond", StringComparison.OrdinalIgnoreCase))
-            {
-                if (node.Parameters.Count() != 2)
-                {
-                    throw new InvalidOperationException("totalseconds function requires exactly one parameter");
-                }
-                var args = BindArguments(node.Parameters, context);
-                var startDate = args[0];
-                var endDate = args[1];
-
-                var method = typeof(SqlServerDbFunctionsExtensions).GetMethod("DateDiffSecond", new Type[] { typeof(DbFunctions), typeof(DateTimeOffset), typeof(DateTimeOffset) });
-
-
-                //    var efType = typeof(EF).GetProperty("Functions")!.PropertyType;
-                //  var efFunctions = Expression.Property(null, typeof(EF), "Functions");
-
-                return MakeFunctionCall(method, [Expression.Constant(EF.Functions), .. args]);
-
-
-            }
-
-            return base.BindCustomMethodExpressionOrNull(node, context);
+            return translate(ExtractValueFromNullableArguments(arguments).ToArray());
         }
 
         private static Expression? BindFilter(Type elementType, SingleValueFunctionCallNode node, QueryBinderContext context)
@@ -188,12 +123,14 @@ namespace EAVFramework.Infrastructure
 
             services.AddScoped(sp =>
             {
+                var context = sp.GetRequiredService<TContext>();
+                var filterBinder = new CustomFilterBinder(context.GetDataSource().Runtime);
                 var o = new ODataOptions();
-                o.AddRouteComponents("/api/", sp.GetRequiredService<TContext>().EnsureModelCreated().Model,
+                o.AddRouteComponents("/api/", context.EnsureModelCreated().Model,
                     services =>
                     {
                         services.AddSingleton<ODataUriResolver>(sp => new EAVODataUriResolver { EnableCaseInsensitive = true });
-                        services.AddSingleton<IFilterBinder, CustomFilterBinder>();
+                        services.AddSingleton<IFilterBinder>(filterBinder);
 
                     }
                     );

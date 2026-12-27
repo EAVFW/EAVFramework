@@ -13,7 +13,7 @@ namespace EAVFramework.Validation
         /*var decimals = m.SelectToken("$.decimals");
         if (decimals != null && i.CompareTo(decimals.Value<T>()) > 0)
         {
-            context.AddValidationError(x => x, $"Much be less than {maximum}", n.ToLower());
+            context.AddValidationError(x => x, $"Must be {maximum} or less", n.ToLower());
         }*/
 
         public bool ValidationPassed(decimal input, JToken manifest, out ValidationError error)
@@ -29,7 +29,7 @@ namespace EAVFramework.Validation
             {
                 error = new ValidationError
                 {
-                    Error = $"Much be larger than {minimum}",
+                    Error = $"Must be {minimum} or more",
                     Code = "err-minimum",
                     ErrorArgs = new object[] { minimum },
 
@@ -42,7 +42,7 @@ namespace EAVFramework.Validation
             {
                 error = new ValidationError
                 {
-                    Error = $"Much be less than {maximum}",
+                    Error = $"Must be {maximum} or less",
                     Code = "err-maximum",
                     ErrorArgs = new object[] { maximum }
                 };
@@ -54,7 +54,7 @@ namespace EAVFramework.Validation
             {
                 error = new ValidationError
                 {
-                    Error = $"Much be less than or equal to {exclusiveMinimum}",
+                    Error = $"Must be more than {exclusiveMinimum}",
                     Code = "err-exclusiveMinimum",
                     ErrorArgs = new object[] { exclusiveMinimum }
                 };
@@ -66,7 +66,7 @@ namespace EAVFramework.Validation
             {
                 error = new ValidationError
                 {
-                    Error = $"Much be larger than or equal {exclusiveMaximum}",
+                    Error = $"Must be less than {exclusiveMaximum}",
                     Code = "err-exclusiveMaximum",
                     ErrorArgs = new object[] { exclusiveMaximum }
                 };

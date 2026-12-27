@@ -44,9 +44,17 @@ jobs:
     name: Releasing
     needs: test
     runs-on: windows-latest
+    permissions:
+      contents: write # tags and GitHub releases
+      issues: write # release comments
+      pull-requests: write # release comments
+      packages: write # the feed of GitHub
+      id-token: write # trusted publishing to NuGet, no key
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup dotnet
         uses: actions/setup-dotnet@v3
@@ -58,7 +66,7 @@ jobs:
           
       - uses: actions/setup-node@v2
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Add plugin for conventional commits
         run: npm install conventional-changelog-conventionalcommits
@@ -89,10 +97,17 @@ jobs:
         run: dotnet pack -c Release -p:PackageVersion=${env:RELEASE_VERSION} -o ./artifacts
         if: ${{ env.RELEASE_VERSION }}
 
+      - name: Sign in to NuGet
+        uses: NuGet/login@v1
+        id: nuget
+        if: ${{ env.RELEASE_VERSION }}
+        with:
+          user: pksorensen
+
       - name: Release to GitHub and NuGet
         working-directory: .\\.github\\workflows
         env:
-          CI_NUGET_API_KEY: ${{ secrets.CI_NUGET_API_KEY }}
+          CI_NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GIT_AUTHOR_NAME: pksorensen
           GIT_AUTHOR_EMAIL: poul@kjeldager.com

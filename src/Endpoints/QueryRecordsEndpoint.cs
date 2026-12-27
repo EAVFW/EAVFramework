@@ -33,7 +33,12 @@ namespace EAVFramework.Endpoints
         public async Task<IEndpointResult> ProcessAsync(HttpContext context)
         {
             var routeValues = context.GetRouteData().Values;
-            var result = await _context.ExecuteHttpRequest(routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string, context.Request);
+            var entityName = routeValues[RouteParams.EntityCollectionSchemaNameRouteParam] as string;
+
+            if (!_context.HasQueryableEntity(entityName))
+                return new NotFoundResult();
+
+            var result = await _context.ExecuteHttpRequest(entityName, context.Request);
 
             //https://github.com/OData/odata.net/blob/ae104c923e49069eb665f3963d1ca6d8ea72e69c/src/Microsoft.OData.Core/Json/ODataJsonCollectionSerializer.cs#L97
             //The pageresult is not true odata output
